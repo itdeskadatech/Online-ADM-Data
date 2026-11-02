@@ -86,7 +86,7 @@ h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text
   <p class="err" id="ferr"></p>
   <div class="acts"><button type="button" class="btn alt" id="clr">Clear</button><button type="button" class="btn alt" id="cancel">Cancel</button><button class="btn" id="sub">Save admission</button></div>
 </form></dialog>
-<dialog id="pydlg"><div style="padding:20px"><h1 id="pytitle"></h1><p class="sub" id="pysub"></p><div class="ps" id="pysum"></div>
+<dialog id="pydlg"><div style="padding:20px"><h1 id="pytitle"></h1><p class="sub" id="pysub"></p><div class="ps" id="pysum"></div><div class="bar"><button class="btn alt sm hide" id="py_fee">Edit course fees</button></div>
   <div style="overflow-x:auto"><table><tr><th>Received on</th><th>Type</th><th class="n">Amount</th><th>Method</th><th>Reference</th><th>Status</th><th>Recorded by</th><th></th></tr><tbody id="pyrows"></tbody></table></div>
   <h3 style="margin:16px 0 8px">Add payment</h3>
   <form id="pyform" class="fg" novalidate>
@@ -98,8 +98,11 @@ h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text
     <label><span>Remarks</span><input id="py_rem" maxlength="300"></label>
     <label id="py_kw" class="hide"><span>Type</span><select id="py_kind"><option value="payment">Payment</option><option value="refund">Refund</option></select></label>
     <label id="py_sw" class="hide"><span>Status</span><select id="py_status"><option>Received</option><option>Pending</option><option>Failed</option></select></label>
-    <div class="full acts" style="grid-column:1/-1"><button class="btn" id="pysub2">Add payment</button></div>
+    <div class="full acts" style="grid-column:1/-1"><button type="button" class="btn alt" id="py_full">Fill remaining balance</button><button class="btn" id="pysub2">Add payment</button></div>
   </form><p class="err" id="pyerr"></p><div class="acts"><button class="btn alt" id="pyclose">Close</button></div></div></dialog>
+<dialog id="isdlg"><div style="padding:20px"><h1 id="ist"></h1><p class="sub" id="iss"></p><div class="ps" id="isum"></div>
+  <div style="overflow-x:auto"><table><tr><th>Received on</th><th>Application</th><th>Candidate</th><th class="n">Course fees (not used)</th><th class="n">Amount collected</th><th>Method</th></tr><tbody id="isrows"></tbody></table></div>
+  <p class="sub" id="isn" style="margin:10px 0"></p><div style="overflow-x:auto"><table id="isslab"></table></div><div class="acts"><button class="btn alt" id="isclose">Close</button></div></div></dialog>
 <dialog id="pdlg"><form id="pfrm" novalidate>
   <h1 style="margin-bottom:6px">Change password</h1><p id="pnote" style="color:var(--mute);margin:0 0 14px"></p>
   <div class="fg"><label class="full"><span class="req">Current password</span><input id="p_cur" type="password" autocomplete="current-password"></label>
@@ -240,7 +243,7 @@ async function overview() {
     K('Remaining target', k.remaining == null ? '—' : inr(k.remaining), k.remaining == null ? '' : 'Still to collect'), K('Total course fees', inr(k.feesTotal), 'Eligible admissions in period'), K('Payments this month', inr(k.payMonth), 'Received this calendar month'), K('Payments this year', inr(k.payYear), 'Received this calendar year'),
     K('Gross collections', inr(k.gross), 'Refunds ' + inr(k.refunds)), K('Outstanding balance', inr(k.outstanding), 'Course fees minus payments received'), K('Pending collections', inr(k.pendingCollections), 'Not yet due'),
     K('Overdue collections', inr(k.overdue), k.overdueCount + ' admissions past due date'), K('Fully paid', k.paidCount, 'admissions'), K('Partially paid', k.partialCount, 'admissions'), K('No payment yet', k.noPaymentCount, 'admissions'),
-    K('Avg revenue / completed admission', inr(k.avg)), me.role === 'counsellor' ? '' : K('Active counsellors', k.agents, 'In your scope'), d.canInc ? K('Estimated incentive', inr(k.incentive), 'From active policy') : ''];
+    K('Avg revenue / completed admission', inr(k.avg)), me.role === 'counsellor' ? '' : K('Active counsellors', k.agents, 'In your scope'), d.canInc ? K('Estimated incentive', inr(k.incentive), me.role === 'counsellor' && m ? `<a href="#" data-stm="${esc(me.id)}">View statement</a>` : 'Based on money collected') : ''];
   if (d.managerIncentive) kp.push(K('My team incentive', d.managerIncentive.configured ? inr(d.managerIncentive.amount) : 'Not configured', d.managerIncentive.configured ? '' : 'Manager incentive policy not configured.'));
   const mc = d.months.filter(x => x.completed + x.cancelled + x.pending > 0 || x.target != null || x.revenue);
   let out = `<div class="kpis">${kp.join('')}</div><div class="cg">
@@ -252,12 +255,13 @@ async function overview() {
       <p>Completed ${x.completed} · Cancelled ${x.cancelled} · Pending ${x.pending}</p><p>Received <b style="display:inline;font-size:15px">${inr(x.revenue)}</b></p><p>Target ${x.target == null ? 'Target Not Assigned' : inr(x.target)}</p>
       <p>Achievement ${pct(x.target ? x.revenue / x.target * 100 : null)}</p>${x.target ? `<div class="bar2"><i style="width:${Math.min(100, x.revenue / x.target * 100)}%"></i></div>` : ''}${d.canInc ? `<p>Est. incentive ${inr(x.incentive)}</p>` : ''}</div>`).join('')}</div>`
       : '<div class="empty">No admissions, payments or targets for this year yet.</div>'}</div>`;
-  if (d.agents.length) out += `<div class="panel"><h3>Counsellor performance</h3><table><tr><th>Counsellor</th><th class="n">Completed</th><th class="n">Cancelled</th><th class="n">Revenue</th><th class="n">Target</th><th class="n">Achievement</th>${d.canInc ? '<th class="n">Rate</th><th class="n">Est. incentive</th>' : ''}</tr>
-    ${d.agents.map(a => `<tr><td>${esc(a.name)}</td><td class="n">${a.completed}</td><td class="n">${a.cancelled}</td><td class="n">${inr(a.revenue)}</td><td class="n">${a.target == null ? '—' : inr(a.target)}</td><td class="n">${a.ach == null ? '—' : a.ach.toFixed(1) + '%'}</td>${d.canInc ? `<td class="n">${a.rate == null ? '—' : a.rate + '%'}</td><td class="n">${inr(a.incentive)}</td>` : ''}</tr>`).join('')}</table></div>`;
+  if (d.agents.length) out += `<div class="panel"><h3>Counsellor performance</h3><table><tr><th>Counsellor</th><th class="n">Completed</th><th class="n">Cancelled</th><th class="n">Revenue</th><th class="n">Target</th><th class="n">Achievement</th>${d.canInc ? '<th class="n">Rate</th><th class="n">Est. incentive</th>' : ''}${d.canInc && m ? '<th></th>' : ''}</tr>
+    ${d.agents.map(a => `<tr><td>${esc(a.name)}</td><td class="n">${a.completed}</td><td class="n">${a.cancelled}</td><td class="n">${inr(a.revenue)}</td><td class="n">${a.target == null ? '—' : inr(a.target)}</td><td class="n">${a.ach == null ? '—' : a.ach.toFixed(1) + '%'}</td>${d.canInc ? `<td class="n">${a.rate == null ? '—' : a.rate + '%'}</td><td class="n">${inr(a.incentive)}</td>` : ''}${d.canInc && m ? `<td><button class="btn alt sm" data-stm="${esc(a.id)}">Statement</button></td>` : ''}</tr>`).join('')}</table></div>`;
   const tbl = (t, rows) => `<div class="panel"><h3>${t}</h3>${rows.length ? `<table><tr><th>Name</th><th class="n">Admissions</th><th class="n">Admission value</th></tr>${rows.map(r2 => `<tr><td>${esc(r2.name)}</td><td class="n">${r2.count}</td><td class="n">${inr(r2.revenue)}</td></tr>`).join('')}</table>` : '<div class="empty">No completed admissions in this period.</div>'}</div>`;
   out += `<div class="two">${tbl('By lead source', d.sources)}${tbl('By university', d.universities)}</div>`;
   $('#body').innerHTML = out;
   document.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { $('#mo').value = c.dataset.m; load(); });
+  document.querySelectorAll('[data-stm]').forEach(b => b.onclick = e => { e.preventDefault(); openStatement(b.dataset.stm, y, +m); });
   mk('c_rev', { data: { labels: MN, datasets: [{ type: 'bar', label: 'Revenue received', data: d.months.map(x => x.revenue), backgroundColor: CL[0], borderRadius: 4 }, { type: 'line', label: 'Target', data: d.months.map(x => x.target), borderColor: CL[3], backgroundColor: CL[3], spanGaps: false, tension: .25 }] },
     options: { scales: { y: { ticks: { callback: v => inr(v) } } }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + inr(c.parsed.y) } } } } });
   mk('c_col', { type: 'doughnut', data: { labels: ['Received (net)', 'Refunded', 'Outstanding'], datasets: [{ data: [k.revenue, k.refunds, k.outstanding], backgroundColor: [CL[2], CL[5], CL[3]], borderWidth: 0 }] }, options: { cutout: '62%', plugins: { tooltip: { callbacks: { label: c => c.label + ': ' + inr(c.parsed) } } } } });
@@ -294,7 +298,7 @@ async function records() {
   const pb = r => `<span class="bdg ${r.pay_status === 'Paid' ? 'ok' : r.pay_status === 'Partially Paid' ? 'warn' : 'mute'}">${r.pay_status}</span>${r.overdue ? ' <span class="bdg bad">Overdue</span>' : ''}${r.needs_reconciliation ? ' <span class="bdg info" title="Marked paid in old data but no payment history exists">Needs reconciliation</span>' : ''}`;
   $('#body').innerHTML = `<div class="panel"><p class="sub" style="margin:0 0 10px">Filtered totals · Course fees <b>${inr(d.sums.fees)}</b> · Received <b>${inr(d.sums.received)}</b> · Outstanding <b>${inr(d.sums.outstanding)}</b></p>
     <table><tr><th>Date</th><th>Application no.</th><th>Candidate</th><th>Course</th><th>University</th><th>Counsellor</th><th>Status</th><th class="n">Course fees</th><th class="n">Received</th><th class="n">Outstanding</th><th>Payment</th><th>Next due</th><th></th></tr>
-    ${d.rows.map(r => `<tr><td>${esc(r.done_date)}</td><td>${esc(r.app_no)}</td><td>${esc(r.candidate)}</td><td>${esc(r.course)}</td><td>${esc(r.university)}</td><td>${esc(r.counsellor)}</td><td>${st(r)}</td><td class="n">${inr(r.revenue)}</td><td class="n">${inr(r.received)}</td><td class="n"><b style="color:${r.balance > 0 ? (r.overdue ? 'var(--bad)' : 'var(--warn)') : 'var(--ok)'}">${inr(r.balance)}</b></td><td>${pb(r)}</td><td style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${esc(r.next_due) || '—'}</td><td><button class="btn alt sm" data-p="${esc(r.record_id)}">Payments</button></td></tr>`).join('')}</table>
+    ${d.rows.map(r => `<tr><td>${esc(r.done_date)}</td><td>${esc(r.app_no)}</td><td>${esc(r.candidate)}</td><td>${esc(r.course)}</td><td>${esc(r.university)}</td><td>${esc(r.counsellor)}</td><td>${st(r)}</td><td class="n">${inr(r.revenue)}</td><td class="n">${inr(r.received)}</td><td class="n"><b style="color:${r.balance > 0 ? (r.overdue ? 'var(--bad)' : 'var(--warn)') : 'var(--ok)'}">${inr(r.balance)}</b></td><td>${pb(r)}</td><td style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${esc(r.next_due) || '—'}</td><td><button class="btn alt sm" data-p="${esc(r.record_id)}">${r.balance > 0 ? 'Add payment' : 'Payments'}</button></td></tr>`).join('')}</table>
     <div class="acts" style="align-items:center"><span style="margin-right:auto;color:var(--mute)">${d.total} records · page ${d.page} of ${d.pages}</span>
     <button class="btn alt" id="pv" ${d.page <= 1 ? 'disabled' : ''}>Previous</button><button class="btn alt" id="nx" ${d.page >= d.pages ? 'disabled' : ''}>Next</button></div></div>`;
   $('#pv').onclick = () => { rp--; load(); }; $('#nx').onclick = () => { rp++; load(); };
@@ -453,7 +457,10 @@ async function openPay(id, keepInput) {
       <td><span class="bdg ${x.status === 'Received' ? 'ok' : x.status === 'Pending' ? 'warn' : 'mute'}">${x.status === 'Pending' ? 'Pending verification' : x.status}</span></td><td>${esc(x.by)}</td>
       <td>${d.canReverse && x.status === 'Pending' ? `<button class="btn alt sm" data-v="${esc(x.payment_id)}">Verify</button> ` : ''}${d.canCorrect && x.status !== 'Reversed' ? `<button class="btn alt sm" data-c="${esc(x.payment_id)}" data-a="${x.amount}" data-d="${esc(x.received_date)}">Correct</button> ` : ''}${d.canReverse && x.status !== 'Reversed' ? `<button class="btn alt sm" data-r="${esc(x.payment_id)}">Reverse</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No payments recorded yet.</td></tr>';
     $('#py_method').innerHTML = '<option value="">Select</option>' + d.methods.map(m => `<option>${esc(m)}</option>`).join('');
-    $('#pyform').classList.toggle('hide', !d.canAdd); $('#py_kw').classList.toggle('hide', !d.canReverse); $('#py_sw').classList.toggle('hide', !d.canReverse);
+    $('#pyform').classList.toggle('hide', !d.canAdd); $('#py_fee').classList.toggle('hide', !d.canEditFees);
+    $('#py_full').onclick = () => { $('#py_amount').value = d.balance; $('#py_amount').focus(); };
+    $('#py_fee').onclick = () => { const nv = prompt('New total course fees (₹). Already received: ' + inr(d.received), d.value); if (nv === null) return; const reason = prompt('Reason for changing the fees (required)'); if (!reason) return;
+      (async () => { try { await api('update_fees', { record_id: payRid, total_fees: nv, reason }); toast('Course fees updated'); openPay(payRid, true); load(); } catch (e) { toast(e.message); } })(); }; $('#py_kw').classList.toggle('hide', !d.canReverse); $('#py_sw').classList.toggle('hide', !d.canReverse);
     const t = new Date().toISOString().slice(0, 10); if (!keepInput) { $('#py_date').value = t; $('#pyerr').textContent = ''; } $('#py_date').max = t;
     const act = async (call, ok) => { try { await call(); toast(ok); openPay(payRid, true); load(); } catch (e) { toast(e.message); } };
     document.querySelectorAll('[data-v]').forEach(b => { if (b.closest('#pyrows')) b.onclick = () => act(() => api('set_payment_status', { payment_id: b.dataset.v, status: 'Received', reason: 'Verified' }), 'Payment verified'); });
@@ -636,7 +643,8 @@ function renderB() {
   const tbl = rows.slice().sort((x, y) => { const a = val(x, S.k), b = val(y, S.k); return (typeof a === 'string' ? a.localeCompare(b) : a - b) * S.d; });
   const cols = [['name', 'Employee'], ['role', 'Role'], ['manager_name', 'Manager'], ['tl_name', 'Team leader'], ['t', 'Target', 1], ['a', 'Actual', 1], ['rem', 'Remaining', 1], ['pct', 'Achieved', 1], ['above', 'Above target', 1], ['share', 'Share of total', 1], ['st', 'Status']];
   const inc = isR && bd.canInc && rows.some(r => r.incentive != null); if (inc) cols.push(['incentive', 'Est. incentive', 1]);
-  const cell = (r, k) => k === 'name' ? `<b>${esc(r.name)}</b>` : k === 'role' ? ROLE[r.role] : k === 'st' ? `<span class="bdg ${r.st[1]}">${r.st[0]}</span>` : ['manager_name', 'tl_name'].includes(k) ? esc(r[k]) || '—'
+  if (bs.type === 'monthly' && bd.level === 'counsellor' && bd.canInc) cols.push(['stmt', '']);
+  const cell = (r, k) => k === 'stmt' ? `<button class="btn alt sm" data-stm="${esc(r.user_id)}">Statement</button>` : k === 'name' ? `<b>${esc(r.name)}</b>` : k === 'role' ? ROLE[r.role] : k === 'st' ? `<span class="bdg ${r.st[1]}">${r.st[0]}</span>` : ['manager_name', 'tl_name'].includes(k) ? esc(r[k]) || '—'
     : k === 'pct' || k === 'share' ? (r[k] == null ? '—' : r[k].toFixed(1) + '%') : (r[k] == null ? '—' : F(r[k]));
   $('#bbody').innerHTML = `<div class="kpis">${K('Total revenue target', T ? F(T) : NA, T ? 'Assigned to ' + wt.length + ' of ' + E.length + ' employees' : 'Assign targets in Target management')}
     ${K(isR ? 'Actual revenue achieved' : 'Actual admissions', F(Aall), Aall !== Aw ? 'Includes ' + F(Aall - Aw) + ' from employees without a target' : 'Eligible, authorized scope')}
@@ -652,6 +660,7 @@ function renderB() {
       <tbody>${tbl.map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'n' : ''}">${cell(r, c[0])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing to show.</div>'}
       <p class="sub" style="margin-top:10px">${isR ? 'Revenue = eligible payments received in the period, net of refunds.' : 'Admissions = eligible admissions dated in the period.'} Achievement = actual ÷ target; totals use total actual ÷ total target, not an average of percentages. Behind Target applies once 15% of the period has passed and pace is under 90% of time elapsed; Target Missed applies only after the period closes.</p></div>`;
   $('#brk').value = bs.rank; $('#brk').onchange = e => { bs.rank = e.target.value; renderB(); };
+  document.querySelectorAll('[data-stm]').forEach(b => b.onclick = e => { e.preventDefault(); openStatement(b.dataset.stm, +bd.period.key.slice(0, 4), +bd.period.key.slice(5, 7)); });
   document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { bs.sort = { k: th.dataset.k, d: S.k === th.dataset.k ? -S.d : -1 }; renderB(); });
   if (isR && $('#c_bt')) { const pts = bd.trend.points; mk('c_bt', { data: { labels: pts.map(p => p.label), datasets: [{ type: 'bar', label: 'Actual', data: pts.map(p => p.actual), backgroundColor: CL[0], borderRadius: 4 }].concat(bd.trend.kind === 'monthly' ? [{ type: 'line', label: 'Target', data: pts.map(p => p.target), borderColor: CL[3], backgroundColor: CL[3], spanGaps: false, tension: .25 }] : []) },
     options: { scales: { y: { ticks: { callback: v => inr(v) } } }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + inr(c.parsed.y) } } } } }); }
@@ -668,6 +677,21 @@ function renderH() {
     <p class="sub" style="margin-top:8px">Green = target met · amber = 70% or more · red = below 70% · “—” = Target Not Assigned. Year uses the yearly target when one is assigned, otherwise the sum of monthly targets.</p></div>
     <div class="panel"><h3>Target history (${bs.year})</h3>${rv.length ? `<table><tr><th>When</th><th>Employee</th><th>Period</th><th>Change</th><th>By</th><th>Reason</th></tr>${rv.map(r => `<tr><td>${esc(r.ts.replace('T', ' ').slice(0, 16))}</td><td>${esc(r.employee)}</td><td>${esc(r.period)}</td><td>${esc(chg(r))}</td><td>${esc(r.by)}</td><td>${esc(r.reason) || '—'}</td></tr>`).join('')}</table>` : '<div class="empty">No target changes recorded for this year.</div>'}</div>`;
 }
+
+/* ---- incentive statement ---- */
+async function openStatement(uid, y, m) {
+  try {
+    const d = await api('incentive_statement', { user_id: uid, year: y, month: m });
+    $('#ist').textContent = 'Incentive statement · ' + d.name; $('#iss').textContent = MN[+d.month.slice(5) - 1] + ' ' + d.month.slice(0, 4) + ' · calculated only on money actually collected in this month, never on total course fees';
+    $('#isum').innerHTML = `<div><small>Eligible revenue collected</small><b>${inr(d.eligible_revenue)}</b></div><div><small>Applicable rate</small><b>${d.rate == null ? 'Policy not configured' : d.rate + '%'}</b></div><div><small>Estimated incentive</small><b>${d.incentive == null ? '—' : inr(d.incentive)}</b></div>`;
+    $('#isrows').innerHTML = d.lines.length ? d.lines.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.app_no)}</td><td>${esc(x.candidate)}</td><td class="n" style="color:var(--mute)">${inr(x.course_fees)}</td><td class="n"><b>${inr(x.amount)}</b></td><td>${esc(x.method)}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No verified payments were collected in this month.</td></tr>';
+    $('#isn').textContent = (d.rate == null ? 'No incentive policy is configured.' : `${inr(d.eligible_revenue)} × ${d.rate}% = ${inr(d.incentive)}.`) + (d.not_counted_pending ? ` ${inr(d.not_counted_pending)} recorded this month is still unverified and is not counted.` : '');
+    const ap = d.slabs.filter(s => d.eligible_revenue >= s.min).pop();
+    $('#isslab').innerHTML = '<tr><th>Collected in the month (minimum)</th><th class="n">Rate</th></tr>' + d.slabs.map(s => `<tr${ap && ap.min === s.min ? ' style="font-weight:600;background:var(--sf2)"' : ''}><td>${inr(s.min)} and above${ap && ap.min === s.min ? ' ← applied' : ''}</td><td class="n">${s.rate}%</td></tr>`).join('');
+    if (!$('#isdlg').open) $('#isdlg').showModal();
+  } catch (e) { toast(e.message); }
+}
+$('#isclose').onclick = () => $('#isdlg').close();
 </script>
 </body>
 </html>
