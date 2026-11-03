@@ -71,7 +71,9 @@ h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text
     <button data-v="overview" class="on">Overview</button>
     <button data-v="board">Target vs Achievement</button>
     <button data-v="records">Admission records</button>
+    <button data-v="inc">Incentive center</button>
     <button data-v="targets" id="nt" class="hide">Target management</button>
+    <button data-v="policy" id="nip" class="hide">Incentive policy</button>
     <button data-v="users" id="nu" class="hide">User management</button>
     <button id="npw">Change password</button>
     <button id="thm">Dark theme</button>
@@ -101,8 +103,9 @@ h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text
     <div class="full acts" style="grid-column:1/-1"><button type="button" class="btn alt" id="py_full">Fill remaining balance</button><button class="btn" id="pysub2">Add payment</button></div>
   </form><p class="err" id="pyerr"></p><div class="acts"><button class="btn alt" id="pyclose">Close</button></div></div></dialog>
 <dialog id="isdlg"><div style="padding:20px"><h1 id="ist"></h1><p class="sub" id="iss"></p><div class="ps" id="isum"></div>
-  <div style="overflow-x:auto"><table><tr><th>Received on</th><th>Application</th><th>Candidate</th><th class="n">Course fees (not used)</th><th class="n">Amount collected</th><th>Method</th></tr><tbody id="isrows"></tbody></table></div>
+  <div style="overflow-x:auto"><table><tr><th>Received on</th><th>Application</th><th>Candidate</th><th>Counsellor</th><th class="n">Course fees (not used)</th><th class="n">Amount collected</th><th>Method</th></tr><tbody id="isrows"></tbody></table></div>
   <p class="sub" id="isn" style="margin:10px 0"></p><div style="overflow-x:auto"><table id="isslab"></table></div><div class="acts"><button class="btn alt" id="isclose">Close</button></div></div></dialog>
+<dialog id="ihdlg"><div style="padding:20px"><h1 id="iht"></h1><p class="sub" id="ihs"></p><div style="overflow-x:auto"><table><thead><tr><th>Month</th><th class="n">Collected</th><th>Level · rate</th><th class="n">Estimated</th><th class="n">Approved</th><th class="n">Paid</th></tr></thead><tbody id="ihrows"></tbody></table></div><div class="acts"><button class="btn alt" id="ihclose">Close</button></div></div></dialog>
 <dialog id="pdlg"><form id="pfrm" novalidate>
   <h1 style="margin-bottom:6px">Change password</h1><p id="pnote" style="color:var(--mute);margin:0 0 14px"></p>
   <div class="fg"><label class="full"><span class="req">Current password</span><input id="p_cur" type="password" autocomplete="current-password"></label>
@@ -152,7 +155,7 @@ const ICONS = { overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rec
   board: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', records: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   targets: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .6 3.1 2.3 3.5 5.2"/>',
-  npw: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', thm: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>' };
+  inc: '<circle cx="12" cy="12" r="9"/><path d="M9 7.5h6M9 11h6M9 7.5c3.6 0 3.6 6 0 6H8.5l5 3.5"/>', policy: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>', npw: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', thm: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>' };
 document.querySelectorAll('nav button').forEach(b => { const k = b.dataset.v || b.id; if (ICONS[k]) b.innerHTML = ico(ICONS[k]) + '<span>' + b.textContent + '</span>'; });
 try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch (e) {}
 $('#thm').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch (e) {} if (me) { if (view === 'board') renderB(); else if (view === 'overview') load(); } };
@@ -185,7 +188,7 @@ async function boot() {
     const b = await api('bootstrap');
     me = b.user; opts = b.opts; counsellors = b.counsellors; people = b.people || people;
     $('#login').classList.add('hide'); $('#app').classList.remove('hide');
-    $('#nu').classList.toggle('hide', me.role !== 'admin'); $('#nt').classList.toggle('hide', me.role !== 'admin');
+    $('#nu').classList.toggle('hide', me.role !== 'admin'); $('#nt').classList.toggle('hide', me.role !== 'admin'); $('#nip').classList.toggle('hide', me.role !== 'admin');
     $('#who').innerHTML = `<span class="av">${esc((me.name || '?')[0].toUpperCase())}</span><span><b>${esc(me.name)}</b><br><small>${ROLE[me.role]}</small></span>`;
     me.mustChange ? openPw(true) : go('overview');
   } catch (e) { $('#lerr').textContent = e.message; }
@@ -202,6 +205,8 @@ function go(v) {
   if (v === 'users') return usersView();
   if (v === 'targets') return targetsView();
   if (v === 'board') return boardView();
+  if (v === 'policy') return policyView();
+  if (v === 'inc') return incView();
   document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   const canAdd = true;   // all roles can add admissions; the server limits which counsellors each role may pick
   const yr = new Date().getFullYear();
@@ -244,7 +249,7 @@ async function overview() {
     K('Gross collections', inr(k.gross), 'Refunds ' + inr(k.refunds)), K('Outstanding balance', inr(k.outstanding), 'Course fees minus payments received'), K('Pending collections', inr(k.pendingCollections), 'Not yet due'),
     K('Overdue collections', inr(k.overdue), k.overdueCount + ' admissions past due date'), K('Fully paid', k.paidCount, 'admissions'), K('Partially paid', k.partialCount, 'admissions'), K('No payment yet', k.noPaymentCount, 'admissions'),
     K('Avg revenue / completed admission', inr(k.avg)), me.role === 'counsellor' ? '' : K('Active counsellors', k.agents, 'In your scope'), d.canInc ? K('Estimated incentive', inr(k.incentive), me.role === 'counsellor' && m ? `<a href="#" data-stm="${esc(me.id)}">View statement</a>` : 'Based on money collected') : ''];
-  if (d.managerIncentive) kp.push(K('My team incentive', d.managerIncentive.configured ? inr(d.managerIncentive.amount) : 'Not configured', d.managerIncentive.configured ? '' : 'Manager incentive policy not configured.'));
+  if (d.managerIncentive) kp.push(K(me.role === 'admin' ? 'Manager incentives (est.)' : 'My team incentive', d.managerIncentive.configured ? inr(d.managerIncentive.amount) : 'Not configured', d.managerIncentive.configured ? (d.managerIncentive.level ? 'Level ' + esc(d.managerIncentive.level) + ' · ' + d.managerIncentive.rate + '% of team collections' : 'Each manager on own team collections, by month') : (me.role === 'admin' ? 'Set it under Incentive policy.' : 'Manager incentive policy not configured.')));
   const mc = d.months.filter(x => x.completed + x.cancelled + x.pending > 0 || x.target != null || x.revenue);
   let out = `<div class="kpis">${kp.join('')}</div><div class="cg">
     ${chartBox('Monthly revenue vs target, ' + y, 'c_rev', d.months.some(x => x.revenue || x.target != null), 'No revenue or targets for this year yet.')}
@@ -643,9 +648,9 @@ function renderB() {
   const tbl = rows.slice().sort((x, y) => { const a = val(x, S.k), b = val(y, S.k); return (typeof a === 'string' ? a.localeCompare(b) : a - b) * S.d; });
   const cols = [['name', 'Employee'], ['role', 'Role'], ['manager_name', 'Manager'], ['tl_name', 'Team leader'], ['t', 'Target', 1], ['a', 'Actual', 1], ['rem', 'Remaining', 1], ['pct', 'Achieved', 1], ['above', 'Above target', 1], ['share', 'Share of total', 1], ['st', 'Status']];
   const inc = isR && bd.canInc && rows.some(r => r.incentive != null); if (inc) cols.push(['incentive', 'Est. incentive', 1]);
-  if (bs.type === 'monthly' && bd.level === 'counsellor' && bd.canInc) cols.push(['stmt', '']);
+  if (bs.type === 'monthly' && bd.canInc && inc) cols.push(['stmt', '']);
   const cell = (r, k) => k === 'stmt' ? `<button class="btn alt sm" data-stm="${esc(r.user_id)}">Statement</button>` : k === 'name' ? `<b>${esc(r.name)}</b>` : k === 'role' ? ROLE[r.role] : k === 'st' ? `<span class="bdg ${r.st[1]}">${r.st[0]}</span>` : ['manager_name', 'tl_name'].includes(k) ? esc(r[k]) || '—'
-    : k === 'pct' || k === 'share' ? (r[k] == null ? '—' : r[k].toFixed(1) + '%') : (r[k] == null ? '—' : F(r[k]));
+    : k === 'incentive' ? (r.incentive == null ? '—' : F(r.incentive) + (r.inc_level ? ' <span class="bdg info">' + esc(r.inc_level) + '</span>' : '')) : k === 'pct' || k === 'share' ? (r[k] == null ? '—' : r[k].toFixed(1) + '%') : (r[k] == null ? '—' : F(r[k]));
   $('#bbody').innerHTML = `<div class="kpis">${K('Total revenue target', T ? F(T) : NA, T ? 'Assigned to ' + wt.length + ' of ' + E.length + ' employees' : 'Assign targets in Target management')}
     ${K(isR ? 'Actual revenue achieved' : 'Actual admissions', F(Aall), Aall !== Aw ? 'Includes ' + F(Aall - Aw) + ' from employees without a target' : 'Eligible, authorized scope')}
     ${K('Remaining target', T ? F(Math.max(T - Aw, 0)) : '—', T ? 'Target − actual (assigned employees)' : '')}${K('Achievement', pc == null ? NA : pc.toFixed(1) + '%', 'Total actual ÷ total target')}
@@ -658,7 +663,7 @@ function renderB() {
       <div style="text-align:right"><span class="bdg ${r.st[1]}">${r.st[0]}</span><div>${spark(isR ? r.series_rev : r.series_adm)}</div></div></div>`).join('') : '<div class="empty">No employees match. Clear filters or assign targets.</div>'}</div>
     <div class="panel"><h3>Detailed performance</h3>${tbl.length ? `<table><thead><tr>${cols.map(c => `<th data-k="${c[0]}" class="${c[2] ? 'n' : ''}" aria-sort="${S.k === c[0] ? (S.d > 0 ? 'ascending' : 'descending') : 'none'}">${c[1]}${S.k === c[0] ? (S.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
       <tbody>${tbl.map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'n' : ''}">${cell(r, c[0])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing to show.</div>'}
-      <p class="sub" style="margin-top:10px">${isR ? 'Revenue = eligible payments received in the period, net of refunds.' : 'Admissions = eligible admissions dated in the period.'} Achievement = actual ÷ target; totals use total actual ÷ total target, not an average of percentages. Behind Target applies once 15% of the period has passed and pace is under 90% of time elapsed; Target Missed applies only after the period closes.</p></div>`;
+      <p class="sub" style="margin-top:10px">${isR ? 'Revenue = eligible payments received in the period, net of refunds.' : 'Admissions = eligible admissions dated in the period.'} Achievement = actual ÷ target; totals use total actual ÷ total target, not an average of percentages. Behind Target applies once 15% of the period has passed and pace is under 90% of time elapsed; Target Missed applies only after the period closes.${bs.type === 'monthly' && bd.canInc && isR && !inc && bd.level !== 'counsellor' ? ' ' + (bd.level === 'manager' ? 'Manager' : 'Team leader') + ' incentive policy is not configured' + (me.role === 'admin' ? ' (see Incentive policy).' : '.') : ''}</p></div>`;
   $('#brk').value = bs.rank; $('#brk').onchange = e => { bs.rank = e.target.value; renderB(); };
   document.querySelectorAll('[data-stm]').forEach(b => b.onclick = e => { e.preventDefault(); openStatement(b.dataset.stm, +bd.period.key.slice(0, 4), +bd.period.key.slice(5, 7)); });
   document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { bs.sort = { k: th.dataset.k, d: S.k === th.dataset.k ? -S.d : -1 }; renderB(); });
@@ -682,16 +687,93 @@ function renderH() {
 async function openStatement(uid, y, m) {
   try {
     const d = await api('incentive_statement', { user_id: uid, year: y, month: m });
-    $('#ist').textContent = 'Incentive statement · ' + d.name; $('#iss').textContent = MN[+d.month.slice(5) - 1] + ' ' + d.month.slice(0, 4) + ' · calculated only on money actually collected in this month, never on total course fees';
-    $('#isum').innerHTML = `<div><small>Eligible revenue collected</small><b>${inr(d.eligible_revenue)}</b></div><div><small>Applicable rate</small><b>${d.rate == null ? 'Policy not configured' : d.rate + '%'}</b></div><div><small>Estimated incentive</small><b>${d.incentive == null ? '—' : inr(d.incentive)}</b></div>`;
-    $('#isrows').innerHTML = d.lines.length ? d.lines.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.app_no)}</td><td>${esc(x.candidate)}</td><td class="n" style="color:var(--mute)">${inr(x.course_fees)}</td><td class="n"><b>${inr(x.amount)}</b></td><td>${esc(x.method)}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No verified payments were collected in this month.</td></tr>';
+    $('#ist').textContent = 'Incentive statement · ' + d.name + ' (' + ROLE[d.role] + ')'; $('#iss').textContent = MN[+d.month.slice(5) - 1] + ' ' + d.month.slice(0, 4) + ' · ' + (d.role === 'counsellor' ? 'calculated only on money this counsellor collected in the month' : 'calculated on money collected on this ' + (d.role === 'manager' ? 'manager' : 'team leader') + "'s team in the month") + ', never on total course fees';
+    $('#isum').innerHTML = `<div><small>Eligible revenue collected</small><b>${inr(d.eligible_revenue)}</b></div><div><small>Applicable level and rate</small><b>${d.rate == null ? 'Policy not configured' : (d.level_label ? esc(d.level_label) + ' · ' : '') + d.rate + '%'}</b></div><div><small>Estimated incentive</small><b>${d.incentive == null ? '—' : inr(d.incentive)}</b></div>`;
+    $('#isrows').innerHTML = d.lines.length ? d.lines.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.app_no)}</td><td>${esc(x.candidate)}</td><td>${esc(x.counsellor)}</td><td class="n" style="color:var(--mute)">${inr(x.course_fees)}</td><td class="n"><b>${inr(x.amount)}</b></td><td>${esc(x.method)}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">No verified payments were collected in this month.</td></tr>';
     $('#isn').textContent = (d.rate == null ? 'No incentive policy is configured.' : `${inr(d.eligible_revenue)} × ${d.rate}% = ${inr(d.incentive)}.`) + (d.not_counted_pending ? ` ${inr(d.not_counted_pending)} recorded this month is still unverified and is not counted.` : '');
     const ap = d.slabs.filter(s => d.eligible_revenue >= s.min).pop();
-    $('#isslab').innerHTML = '<tr><th>Collected in the month (minimum)</th><th class="n">Rate</th></tr>' + d.slabs.map(s => `<tr${ap && ap.min === s.min ? ' style="font-weight:600;background:var(--sf2)"' : ''}><td>${inr(s.min)} and above${ap && ap.min === s.min ? ' ← applied' : ''}</td><td class="n">${s.rate}%</td></tr>`).join('');
+    $('#isslab').innerHTML = '<tr><th>Level · collected in the month (minimum)</th><th class="n">Rate</th></tr>' + d.slabs.map(s => `<tr${ap && ap.min === s.min ? ' style="font-weight:600;background:var(--sf2)"' : ''}><td>${s.label ? esc(s.label) + ' · ' : ''}${inr(s.min)} and above${ap && ap.min === s.min ? ' ← applied' : ''}</td><td class="n">${s.rate}%</td></tr>`).join('');
     if (!$('#isdlg').open) $('#isdlg').showModal();
   } catch (e) { toast(e.message); }
 }
 $('#isclose').onclick = () => $('#isdlg').close();
+
+/* ---- incentive policy (admin) ---- */
+const PROLES = [['counsellor', 'Counsellors'], ['manager', 'Managers'], ['tl', 'Team Leaders']];
+async function policyView() {
+  document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'policy'));
+  $('#main').innerHTML = '<div class="top"><div><h1>Incentive policy</h1><p class="sub">Levels per role. The rate of the highest level reached by a month’s collected revenue applies to that whole amount. Manager and team leader levels use collections on their team’s admissions.</p></div></div><p id="pmsg" class="err" role="alert"></p><div id="body"><div class="skel"></div></div>';
+  try {
+    const d = await api('policy');
+    const row = s => `<tr><td><input data-f="label" maxlength="20" style="width:90px" value="${esc(s.label)}" placeholder="L1"></td><td class="n"><input data-f="min" type="number" min="0" step="1" style="width:150px" value="${s.min ?? ''}"></td><td class="n"><input data-f="rate" type="number" min="0" max="100" step="0.01" style="width:90px" value="${s.rate ?? ''}"></td><td><button class="btn alt sm" data-del>Remove</button></td></tr>`;
+    $('#body').innerHTML = PROLES.map(([k, t]) => { const list = d[k].length ? d[k] : (k === 'manager' ? ['L1', 'L2', 'L3', 'L4'].map(l => ({ label: l, min: '', rate: '' })) : [{ label: '', min: '', rate: '' }]);
+      return `<div class="panel" data-role="${k}"><h3>${t} · incentive levels ${d[k].length ? '' : '<span class="bdg warn">Not configured</span>'}</h3>
+      <table><thead><tr><th>Level</th><th class="n">Minimum collected in a month (₹)</th><th class="n">Rate (%)</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>
+      <div class="acts"><button class="btn alt sm" data-add>Add level</button><button class="btn sm" data-save>Save ${t.toLowerCase()} levels</button></div></div>`; }).join('')
+      + `<div class="panel"><h3>Policy change history</h3>${d.history.length ? `<table><tr><th>When</th><th>By</th><th>Change</th></tr>${d.history.map(x => `<tr><td>${esc(x.ts.replace('T', ' ').slice(0, 16))}</td><td>${esc(x.by)}</td><td style="white-space:normal">${esc(x.detail)}</td></tr>`).join('')}</table>` : '<div class="empty">No changes yet.</div>'}
+      <p class="sub" style="margin-top:8px">Saving switches the old levels off but keeps them in the sheet. Estimates for past months use the policy that is active now.</p></div>`;
+    document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => b.closest('.panel').querySelector('tbody').insertAdjacentHTML('beforeend', row({ label: '', min: '', rate: '' })));
+    $('#body').addEventListener('click', e => { if (e.target.dataset.del !== undefined) e.target.closest('tr').remove(); });
+    document.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+      const p = b.closest('.panel'), slabs = []; $('#pmsg').textContent = '';
+      for (const tr of p.querySelectorAll('tbody tr')) { const g = f => tr.querySelector(`[data-f=${f}]`).value.trim(), v = { label: g('label'), min: g('min'), rate: g('rate') };
+        if (!v.min && !v.rate && !v.label) continue; if (v.min === '' || v.rate === '') { $('#pmsg').textContent = 'Every level needs a minimum and a rate (or remove the row).'; return; } slabs.push(v); }
+      if (!slabs.length) { $('#pmsg').textContent = 'Add at least one level.'; return; }
+      const reason = prompt('Reason for this change (required)'); if (!reason) return; b.disabled = true;
+      try { await api('save_policy', { role: p.dataset.role, slabs, reason }); toast('Policy saved'); policyView(); } catch (err) { $('#pmsg').textContent = err.message; b.disabled = false; }
+    });
+  } catch (e) { $('#body').innerHTML = ''; $('#pmsg').textContent = e.message; }
+}
+
+/* ---- incentive center: estimated -> approved -> paid ---- */
+const icS = { level: '', year: 0, month: 0 };
+(() => { const n = new Date(); icS.month = n.getMonth() || 12; icS.year = n.getMonth() ? n.getFullYear() : n.getFullYear() - 1; })();
+function incView() {
+  document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'inc'));
+  const yr = new Date().getFullYear(), lv = { admin: [['manager', 'Managers'], ['tl', 'Team Leaders'], ['counsellor', 'Counsellors']], manager: [['counsellor', 'My counsellors'], ['tl', 'My team leaders'], ['manager', 'Myself']], tl: [['counsellor', 'My counsellors'], ['tl', 'Myself']], counsellor: [] }[me.role];
+  if (!icS.level || !lv.some(x => x[0] === icS.level)) icS.level = lv.length ? lv[0][0] : 'counsellor';
+  $('#main').innerHTML = `<div class="top"><div><h1>Incentive center</h1><p class="sub">Estimated → approved → paid. Approved and paid amounts are fixed snapshots; later changes appear as an explicit adjustment.</p></div></div>
+    <div class="bar"><select id="ic_y" aria-label="Year">${[yr, yr - 1, yr - 2].map(y => `<option>${y}</option>`).join('')}</select><select id="ic_m" aria-label="Month">${MN.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select>
+    ${lv.length > 1 ? `<select id="ic_l" aria-label="Role">${lv.map(x => `<option value="${x[0]}">${x[1]}</option>`).join('')}</select>` : ''}</div><p id="icmsg" class="err" role="alert"></p><div id="icbody"></div>`;
+  $('#ic_y').value = icS.year; $('#ic_m').value = icS.month; if ($('#ic_l')) $('#ic_l').value = icS.level;
+  $('#ic_y').onchange = e => { icS.year = +e.target.value; loadIC(); }; $('#ic_m').onchange = e => { icS.month = +e.target.value; loadIC(); }; if ($('#ic_l')) $('#ic_l').onchange = e => { icS.level = e.target.value; loadIC(); };
+  loadIC();
+}
+async function loadIC() {
+  $('#icmsg').textContent = ''; $('#icbody').innerHTML = '<div class="kpis"><div class="skel"></div><div class="skel"></div></div>';
+  try {
+    const d = await api('incentive_center', { level: icS.level, year: icS.year, month: icS.month }), T = d.totals, adm = d.canManage, K = (l, v, s) => `<div class="kpi acc"><span>${l}</span><b>${v}</b><p>${s || ''}</p></div>`;
+    const lvName = { manager: 'manager', tl: 'team leader', counsellor: 'counsellor' }[d.level];
+    $('#icbody').innerHTML = `${d.configured ? '' : `<div class="panel"><span class="bdg warn">Incentive Policy Not Configured</span> No ${lvName} incentive levels exist yet.${adm ? ' Set them under Incentive policy.' : ' Ask your admin.'}</div>`}
+      <div class="kpis">${K('Estimated', inr(T.estimate), 'From collections now')}${K('Approved', inr(T.approved), 'Fixed when approved')}${K('Paid', inr(T.paid), 'Recorded as paid')}${K('Approved, not yet paid', inr(T.outstanding), 'Still to pay out')}</div>
+      <div class="panel">${adm ? `<div class="bar"><button class="btn" id="ic_ap" ${d.month_closed ? '' : 'disabled'}>Approve selected</button><button class="btn alt" id="ic_pay">Mark selected as paid</button>${d.month_closed ? '' : '<span class="sub">This month is still open. Approval is available once it has ended and all payments are in.</span>'}</div>` : ''}
+      ${d.rows.length ? `<table><thead><tr>${adm ? '<th></th>' : ''}<th>Employee</th>${d.level === 'manager' ? '' : '<th>Manager</th>'}<th class="n">Collected</th><th>Level · rate</th><th class="n">Estimated</th><th class="n">Approved</th><th class="n">Paid</th><th class="n">Unpaid</th><th>Status</th><th></th></tr></thead><tbody>
+      ${d.rows.map(x => `<tr>${adm ? `<td><input type="checkbox" data-sel="${esc(x.user_id)}" aria-label="Select ${esc(x.name)}"></td>` : ''}<td><b>${esc(x.name)}</b></td>${d.level === 'manager' ? '' : `<td>${esc(x.manager_name) || '—'}</td>`}<td class="n">${inr(x.eligible)}</td>
+        <td>${x.rate == null ? '—' : (x.label ? '<span class="bdg info">' + esc(x.label) + '</span> ' : '') + x.rate + '%'}</td><td class="n">${x.estimate == null ? '—' : inr(x.estimate)}</td><td class="n">${inr(x.approved)}</td><td class="n">${inr(x.paid)}</td><td class="n">${inr(x.outstanding)}</td>
+        <td><span class="bdg ${x.status === 'Paid' ? 'ok' : x.status === 'Approved' ? 'info' : 'mute'}">${x.status}</span>${x.variance ? ` <span class="bdg warn" title="Current estimate differs from the approved amount">${x.variance > 0 ? '+' : ''}${inr(x.variance)} vs approved</span>` : ''}</td>
+        <td><button class="btn alt sm" data-st="${esc(x.user_id)}">Statement</button> <button class="btn alt sm" data-hi="${esc(x.user_id)}">Year</button>${adm && x.variance ? ` <button class="btn alt sm" data-adj="${esc(x.user_id)}">Adjust</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No employees at this level in your scope.</div>'}</div>`;
+    const sel = () => [...document.querySelectorAll('[data-sel]:checked')].map(c => c.dataset.sel);
+    document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => openStatement(b.dataset.st, icS.year, icS.month));
+    document.querySelectorAll('[data-hi]').forEach(b => b.onclick = () => openIncHistory(b.dataset.hi));
+    const run = async (fn, ok) => { $('#icmsg').textContent = ''; try { const r = await fn(); toast(typeof ok === 'function' ? ok(r) : ok); loadIC(); } catch (e) { $('#icmsg').textContent = e.message; } };
+    if (adm) {
+      $('#ic_ap').onclick = () => { const ids = sel(); if (!ids.length && !confirm('Nothing selected. Approve everyone who earned an incentive this month?')) return; run(() => api('approve_incentives', { level: icS.level, year: icS.year, month: icS.month, user_ids: ids }), r => r.approved + ' approved' + (r.skipped.length ? ', ' + r.skipped.length + ' skipped (' + r.skipped.map(s => s.name + ': ' + s.why).join('; ') + ')' : '')); };
+      $('#ic_pay').onclick = () => { const ids = sel(); if (!ids.length) { $('#icmsg').textContent = 'Select the employees you paid.'; return; } const dt = prompt('Date paid (YYYY-MM-DD)', new Date().toISOString().slice(0, 10)); if (!dt) return; const ref = prompt('Payment reference (optional)') || '';
+        run(() => api('pay_incentives', { level: icS.level, year: icS.year, month: icS.month, user_ids: ids, paid_date: dt, reference: ref }), r => r.paid + ' payout(s) marked paid'); };
+      document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { const reason = prompt('Reason for the adjustment (required)'); if (reason) run(() => api('adjust_incentive', { level: icS.level, year: icS.year, month: icS.month, user_id: b.dataset.adj, reason }), r => 'Adjustment of ' + inr(r.amount) + ' approved'); });
+    }
+  } catch (e) { $('#icbody').innerHTML = ''; $('#icmsg').innerHTML = esc(e.message) + ' <button class="btn alt sm" id="icretry">Retry</button>'; $('#icretry').onclick = loadIC; }
+}
+async function openIncHistory(uid) {
+  try {
+    const d = await api('incentive_history', { user_id: uid, year: icS.year }), tot = k => d.months.reduce((t, m) => t + (m[k] || 0), 0);
+    $('#iht').textContent = 'Incentive history · ' + d.name + ' (' + ROLE[d.role] + ')'; $('#ihs').textContent = d.year + ' · month by month';
+    $('#ihrows').innerHTML = d.months.map(m => `<tr><td>${MN[m.month - 1]}</td><td class="n">${inr(m.eligible)}</td><td>${m.rate == null ? '—' : (m.label ? m.label + ' · ' : '') + m.rate + '%'}</td><td class="n">${m.estimate == null ? '—' : inr(m.estimate)}</td><td class="n">${inr(m.approved)}</td><td class="n">${inr(m.paid)}</td></tr>`).join('')
+      + `<tr style="font-weight:600"><td>Total</td><td class="n">${inr(tot('eligible'))}</td><td></td><td class="n">${inr(tot('estimate'))}</td><td class="n">${inr(tot('approved'))}</td><td class="n">${inr(tot('paid'))}</td></tr>`;
+    if (!$('#ihdlg').open) $('#ihdlg').showModal();
+  } catch (e) { toast(e.message); }
+}
+$('#ihclose').onclick = () => $('#ihdlg').close();
 </script>
 </body>
 </html>
