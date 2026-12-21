@@ -3,26 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d9480f">
 <title>Admissions Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{--bg:#f2f5fb;--sf:#fff;--sf2:#f6f8fc;--ink:#0e1a33;--mute:#5a6884;--line:#e2e8f2;--pri:#1d5bd6;--pri2:#4a90ff;--navy:#0a1a3a;--ok:#0f7d5a;--warn:#a96a00;--bad:#c0392b;--info:#1d5bd6;--sh:0 1px 2px #0a1a3a10,0 6px 18px #0a1a3a0b}
-[data-theme=dark]{--bg:#080d19;--sf:#101828;--sf2:#0c1423;--ink:#e7ecf6;--mute:#8d9bb6;--line:#1d2a44;--pri:#4b8bff;--pri2:#7db0ff;--navy:#060b16;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--info:#7db0ff;--sh:none}
+:root{--bg:#fff8f1;--sf:#ffffff;--sf2:#fff3e8;--ink:#2a1a10;--mute:#7a6254;--line:#f1dfcf;--pri:#d9480f;--pri2:#f97316;--navy:#3b1d0c;--on-pri:#ffffff;--ok:#0f7d5a;--warn:#a16207;--bad:#c0392b;--info:#d9480f;--sh:0 1px 2px #7c2d1210,0 6px 18px #7c2d120c}
+[data-theme=dark]{--bg:#150d08;--sf:#211510;--sf2:#1a110c;--ink:#fdeee2;--mute:#c9ad98;--line:#3b2619;--pri:#fb923c;--pri2:#fdba74;--navy:#0f0804;--on-pri:#2a1206;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--info:#fdba74;--sh:none}
 *{box-sizing:border-box}body{margin:0;font:14.5px/1.5 'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}.hide{display:none!important}h1{font-size:22px;margin:0;letter-spacing:-.01em}h3{margin:0 0 12px;font-size:15px}
 a{color:var(--pri)}.sub{color:var(--mute);margin:2px 0 0;font-size:13px}.ic{width:18px;height:18px;flex:none}
-#login{min-height:100vh;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:center;padding:20px;background:radial-gradient(1200px 500px at 10% -10%,#1d5bd622,transparent),var(--bg)}
+#login{min-height:100vh;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:center;padding:20px;background:radial-gradient(1200px 520px at 8% -12%,#f9731630,transparent),radial-gradient(900px 420px at 100% 110%,#f9731622,transparent),var(--bg)}
 .box{background:var(--sf);padding:30px;border-radius:16px;box-shadow:var(--sh);border:1px solid var(--line);max-width:380px;width:100%}
 #app{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}
-nav{background:linear-gradient(185deg,var(--navy),#12306b);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh;overflow:auto}
-nav h2{font-size:16px;margin:0 10px 18px;letter-spacing:.02em}nav button{display:flex;gap:10px;align-items:center;background:none;border:0;color:#c5d2ec;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .15s}
-nav button.on{background:#ffffff1f;color:#fff;box-shadow:inset 3px 0 0 var(--pri2)}nav button:hover{background:#ffffff14;color:#fff}
-.who{margin:auto 6px 0;padding-top:14px;border-top:1px solid #ffffff22;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.who a{color:#c5d2ec}
-.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri2));display:inline-grid;place-items:center;font-weight:600;color:#fff;flex:none}
+nav{background:linear-gradient(185deg,#e2530f,#b83a0a);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h2{font-size:16px;margin:0 10px 18px;letter-spacing:.02em}nav button{display:flex;gap:10px;align-items:center;background:none;border:0;color:#ffe9da;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .15s}
+nav button.on{background:#ffffff2e;color:#fff;box-shadow:inset 3px 0 0 #fff}nav button:hover{background:#ffffff1c;color:#fff}
+.who{margin:auto 6px 0;padding-top:14px;border-top:1px solid #ffffff22;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.who a{color:#ffe9da}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri2));display:inline-grid;place-items:center;font-weight:600;color:var(--on-pri);flex:none}
 main{padding:26px 28px;min-width:0}.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
-.btn{background:linear-gradient(180deg,var(--pri2),var(--pri));color:#fff;border:0;padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:500;box-shadow:0 1px 2px #0a1a3a30}.btn.alt{background:var(--sf);color:var(--ink);border:1px solid var(--line);box-shadow:none}.btn:disabled{opacity:.6;cursor:wait}.btn.sm{padding:5px 10px;font-size:13px}
+.btn{background:linear-gradient(180deg,#f06a1a,var(--pri));color:var(--on-pri);border:0;padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:600;box-shadow:0 1px 2px #7c2d1233}[data-theme=dark] .btn{background:linear-gradient(180deg,var(--pri2),var(--pri))}.btn.alt{background:var(--sf);color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:500}.btn.alt:hover{border-color:var(--pri2);background:var(--sf2)}.btn:disabled{opacity:.6;cursor:wait}.btn.sm{padding:5px 10px;font-size:13px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
 select,input,textarea{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--sf);min-width:0}
 input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--pri2);outline-offset:1px}
@@ -38,13 +39,13 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:9px 8px
 td.n,th.n{text-align:right}th[data-k]{cursor:pointer}th[data-k]:hover{color:var(--pri)}tbody tr:hover td{background:var(--sf2)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.empty{color:var(--mute);padding:22px;text-align:center}
 .bdg{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
-.bdg.ok{color:var(--ok);border-color:currentColor;background:#0f7d5a12}.bdg.warn{color:var(--warn);border-color:currentColor;background:#a96a0012}.bdg.bad{color:var(--bad);border-color:currentColor;background:#c0392b12}.bdg.info{color:var(--info);border-color:currentColor;background:#1d5bd612}.bdg.mute{color:var(--mute)}
+.bdg.ok{color:var(--ok);border-color:currentColor;background:#0f7d5a12}.bdg.warn{color:var(--warn);border-color:currentColor;background:#a96a0012}.bdg.bad{color:var(--bad);border-color:currentColor;background:#c0392b12}.bdg.info{color:var(--info);border-color:currentColor;background:#d9480f12}.bdg.mute{color:var(--mute)}
 .pg{height:8px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}.pg i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--pri),var(--pri2))}.pg i.ok{background:linear-gradient(90deg,#0f7d5a,#34d399)}.pg u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.5}
 .bar2{height:6px;background:var(--line);border-radius:4px;margin-top:6px}.bar2 i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--pri),var(--pri2))}
 .rk{display:grid;grid-template-columns:34px minmax(120px,1.2fr) minmax(120px,2fr) auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}.rk:last-child{border:0}
 .rk .no{font-weight:600;color:var(--mute);text-align:center}.rk.first .no{color:var(--warn)}.rk small{color:var(--mute);display:block}
 .skel{height:80px;border-radius:14px;background:linear-gradient(90deg,var(--line),var(--sf2),var(--line));background-size:200% 100%;animation:s 1.2s infinite}@keyframes s{to{background-position:-200% 0}}
-dialog{border:0;border-radius:16px;padding:0;width:min(780px,96vw);max-height:92vh;background:var(--sf);color:var(--ink)}dialog::backdrop{background:#050a14a8}
+dialog{border:0;border-radius:16px;padding:0;width:min(780px,96vw);max-height:92vh;background:var(--sf);color:var(--ink)}dialog::backdrop{background:#2a100580}
 dialog form{padding:20px}.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .fg .full{grid-column:1/-1}.req::after{content:" *";color:var(--bad)}.err{color:var(--bad);margin:10px 0 0}.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--pri);border-bottom:1px solid var(--line);padding-bottom:6px}
@@ -52,9 +53,40 @@ h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text
 .calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;background:var(--sf2);border:1px solid var(--line);border-radius:12px;padding:12px}.calc div small{display:block;color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}.calc b{font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}details.panel summary{cursor:pointer;font-weight:500}.fl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
 .ps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}.ps div{background:var(--sf2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.ps small{display:block;color:var(--mute);font-size:11.5px;text-transform:uppercase}.ps b{font-size:18px}
-#toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:10px;z-index:9;box-shadow:var(--sh)}
+.flist{list-style:none;margin:8px 0 0;padding:0}.flist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:13px}
+#toast{position:fixed;bottom:20px;right:20px;background:#3b1d0c;color:#fff;border-left:4px solid #f97316;padding:12px 16px;border-radius:10px;z-index:9;box-shadow:var(--sh)}
 @media(max-width:900px){#app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px}nav h2{margin:0 8px 0 0}.who{display:none}main{padding:16px 14px}.two,.fg{grid-template-columns:1fr}.rk{grid-template-columns:28px 1fr}.rk>:nth-child(3),.rk>:nth-child(4){grid-column:2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== KPI cards (all sections) ===== */
+.kpi{--tone:#ea580c;--tone-bg:#ea580c16;position:relative;overflow:hidden;border-radius:16px;padding:16px 16px 14px;transition:transform .15s,box-shadow .15s;border-top:0!important}
+.kpi::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--tone),transparent)}
+.kpi::after{content:"";position:absolute;right:-34px;top:-34px;width:104px;height:104px;border-radius:50%;background:var(--tone-bg);pointer-events:none}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 10px 26px #7c2d1219}
+.kpi .ki{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);margin-bottom:10px;position:relative;z-index:1}.kpi .ki .ic{width:20px;height:20px}
+.kpi>span,.kpi>b,.kpi>p{position:relative;z-index:1}.kpi b{font-size:25px;letter-spacing:-.01em}
+.kpg{height:6px;border-radius:4px;background:var(--line);margin-top:9px;overflow:hidden;position:relative;z-index:1}.kpg i{display:block;height:100%;border-radius:4px;background:var(--tone)}
+.t-ok{--tone:#0f9d74;--tone-bg:#0f9d741a}.t-warn{--tone:#d97706;--tone-bg:#d977061a}.t-bad{--tone:#dc2626;--tone-bg:#dc26261a}.t-blue{--tone:#2563eb;--tone-bg:#2563eb18}.t-violet{--tone:#7c3aed;--tone-bg:#7c3aed18}.t-teal{--tone:#0891b2;--tone-bg:#0891b218}.t-pink{--tone:#db2777;--tone-bg:#db277718}.t-slate{--tone:#64748b;--tone-bg:#64748b18}
+[data-theme=dark] .t-ok{--tone:#34d399}[data-theme=dark] .t-warn{--tone:#fbbf24}[data-theme=dark] .t-bad{--tone:#fb7185}[data-theme=dark] .t-blue{--tone:#60a5fa}[data-theme=dark] .t-violet{--tone:#a78bfa}[data-theme=dark] .t-teal{--tone:#22d3ee}[data-theme=dark] .t-pink{--tone:#f472b6}[data-theme=dark] .t-slate{--tone:#94a3b8}[data-theme=dark] .t-pri{--tone:#fb923c}
+.kh{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.kh::after{content:"";flex:1;height:1px;background:var(--line)}
+/* ===== hero ===== */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 24px;border-radius:20px;margin-bottom:18px;color:#fff;background:radial-gradient(600px 200px at 85% -40%,#fde68a55,transparent),linear-gradient(120deg,#c2410c,#ea580c 45%,#f59e0b);box-shadow:0 12px 30px #c2410c33;position:relative;overflow:hidden}
+[data-theme=dark] .hero{background:radial-gradient(600px 200px at 85% -40%,#fbbf2433,transparent),linear-gradient(120deg,#431407,#7c2d12 50%,#9a3412)}
+.hero small{opacity:.85;font-size:13px}.hero h2{margin:2px 0 6px;font-size:24px;letter-spacing:-.01em}.hero p{margin:0;opacity:.95}
+.hchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.hchips span{background:#ffffff26;border:1px solid #ffffff38;padding:5px 11px;border-radius:99px;font-size:12.5px;backdrop-filter:blur(4px)}.hchips b{font-weight:600}
+.ring{position:relative;width:132px;height:132px;flex:none}.ring svg{transform:rotate(-90deg)}.ring div{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.15}.ring b{font-size:24px;display:block}.ring small{font-size:11px;opacity:.85}
+.pring{display:flex;gap:18px;align-items:center}.pring .ring{width:96px;height:96px}.pring .ring b{font-size:18px;color:var(--ink)}.pring .ring small{color:var(--mute)}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.hero .ring{justify-self:start}}
+/* ===== table filters ===== */
+tr.tf th{padding:4px 6px 8px;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--line)}tr.tf input{width:100%;min-width:70px;padding:5px 8px;font-size:12.5px;border-radius:8px;background:var(--sf2)}tr.tf input.on{border-color:var(--pri2);background:var(--sf)}
+.tfbar{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:12.5px;color:var(--mute)}.tfbar.hide{display:none}
+th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--pri)}th[data-sd=asc]::after{content:' ▲'}th[data-sd=desc]::after{content:' ▼'}
+tr.tfhide{display:none}
+/* ===== EMI ===== */
+.bdg.emi{color:#7c3aed;border-color:currentColor;background:#7c3aed14}[data-theme=dark] .bdg.emi{color:#c4b5fd}
+.emibox{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:linear-gradient(135deg,#7c3aed12,#ea580c10);border:1px solid #7c3aed40;border-radius:12px;padding:12px}
+.emibox small{display:block;color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}.emibox b{font-size:18px}
+.mini{display:block;font-size:11.5px;color:var(--mute)}
+input[readonly]{background:var(--sf2);cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -73,7 +105,9 @@ h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text
     <button data-v="records">Admission records</button>
     <button data-v="inc">Incentive center</button>
     <button data-v="targets" id="nt" class="hide">Target management</button>
+    <button data-v="files" id="nfl" class="hide">Admission files</button>
     <button data-v="policy" id="nip" class="hide">Incentive policy</button>
+    <button data-v="emi" id="nemi" class="hide">No Cost EMI</button>
     <button data-v="users" id="nu" class="hide">User management</button>
     <button id="npw">Change password</button>
     <button id="thm">Dark theme</button>
@@ -88,7 +122,7 @@ h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text
   <p class="err" id="ferr"></p>
   <div class="acts"><button type="button" class="btn alt" id="clr">Clear</button><button type="button" class="btn alt" id="cancel">Cancel</button><button class="btn" id="sub">Save admission</button></div>
 </form></dialog>
-<dialog id="pydlg"><div style="padding:20px"><h1 id="pytitle"></h1><p class="sub" id="pysub"></p><div class="ps" id="pysum"></div><div class="bar"><button class="btn alt sm hide" id="py_fee">Edit course fees</button></div>
+<dialog id="pydlg"><div style="padding:20px"><h1 id="pytitle"></h1><p class="sub" id="pysub"></p><div class="ps" id="pysum"></div><div class="bar"><button class="btn alt sm hide" id="py_fee">Edit course fees</button><button class="btn alt sm hide" id="py_emi">Change No Cost EMI deduction</button></div>
   <div style="overflow-x:auto"><table><tr><th>Received on</th><th>Type</th><th class="n">Amount</th><th>Method</th><th>Reference</th><th>Status</th><th>Recorded by</th><th></th></tr><tbody id="pyrows"></tbody></table></div>
   <h3 style="margin:16px 0 8px">Add payment</h3>
   <form id="pyform" class="fg" novalidate>
@@ -106,6 +140,8 @@ h4.sec{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;text
   <div style="overflow-x:auto"><table><tr><th>Received on</th><th>Application</th><th>Candidate</th><th>Counsellor</th><th class="n">Course fees (not used)</th><th class="n">Amount collected</th><th>Method</th></tr><tbody id="isrows"></tbody></table></div>
   <p class="sub" id="isn" style="margin:10px 0"></p><div style="overflow-x:auto"><table id="isslab"></table></div><div class="acts"><button class="btn alt" id="isclose">Close</button></div></div></dialog>
 <dialog id="ihdlg"><div style="padding:20px"><h1 id="iht"></h1><p class="sub" id="ihs"></p><div style="overflow-x:auto"><table><thead><tr><th>Month</th><th class="n">Collected</th><th>Level · rate</th><th class="n">Estimated</th><th class="n">Approved</th><th class="n">Paid</th></tr></thead><tbody id="ihrows"></tbody></table></div><div class="acts"><button class="btn alt" id="ihclose">Close</button></div></div></dialog>
+<dialog id="fldlg"><div style="padding:20px"><h1 id="flt"></h1><p class="sub" id="fls"></p><div style="overflow-x:auto"><table><thead><tr><th>File</th><th class="n">Size</th><th>Uploaded</th><th>By</th><th></th></tr></thead><tbody id="flrows"></tbody></table></div>
+  <h3 style="margin:16px 0 8px">Add files</h3><input type="file" id="fl_in" multiple><ul class="flist" id="fl_sel"></ul><p class="err" id="fl_err" style="white-space:pre-wrap"></p><div class="acts"><button class="btn alt" id="fl_close">Close</button><button class="btn" id="fl_up">Upload</button></div></div></dialog>
 <dialog id="pdlg"><form id="pfrm" novalidate>
   <h1 style="margin-bottom:6px">Change password</h1><p id="pnote" style="color:var(--mute);margin:0 0 14px"></p>
   <div class="fg"><label class="full"><span class="req">Current password</span><input id="p_cur" type="password" autocomplete="current-password"></label>
@@ -155,7 +191,7 @@ const ICONS = { overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rec
   board: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', records: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   targets: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .6 3.1 2.3 3.5 5.2"/>',
-  inc: '<circle cx="12" cy="12" r="9"/><path d="M9 7.5h6M9 11h6M9 7.5c3.6 0 3.6 6 0 6H8.5l5 3.5"/>', policy: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>', npw: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', thm: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>' };
+  files: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>', inc: '<circle cx="12" cy="12" r="9"/><path d="M9 7.5h6M9 11h6M9 7.5c3.6 0 3.6 6 0 6H8.5l5 3.5"/>', emi: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>', policy: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>', npw: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', thm: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>' };
 document.querySelectorAll('nav button').forEach(b => { const k = b.dataset.v || b.id; if (ICONS[k]) b.innerHTML = ico(ICONS[k]) + '<span>' + b.textContent + '</span>'; });
 try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch (e) {}
 $('#thm').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch (e) {} if (me) { if (view === 'board') renderB(); else if (view === 'overview') load(); } };
@@ -170,6 +206,120 @@ async function api(action, params = {}) {
   return j.data;
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.remove('hide'); setTimeout(() => e.classList.add('hide'), 3500); }
+
+/* ---- No Cost EMI: the admin sets the deduction; counsellor revenue = student fees − deduction ---- */
+let emiCfg = { deduction: 20000, enabled: true, server: false, history: [] };
+const EMI = 'No Cost EMI';
+const setEmiCfg = d => { if (d && d.deduction != null && d.deduction !== '') emiCfg = { deduction: Number(d.deduction), enabled: d.enabled !== false, server: true, history: d.history || [], updated: d.updated || '', by: d.by || '' }; };
+async function loadEmiCfg() { try { setEmiCfg(await api('emi_settings')); } catch (e) { emiCfg.server = false; emiCfg.err = e.message; } return emiCfg; }
+const isEmiForm = () => fv('pay_plan') === EMI;
+const emiDed = () => { const e = $('#f_emi_deduction'); return e && e.value !== '' ? Number(e.value) : emiCfg.deduction; };
+const emiTag = (tot, ded, net) => `[${EMI} | Student fees ₹${tot} | EMI deduction ₹${ded} | Counsellor revenue ₹${net}]`;
+function emiInfo(r, extra) {   // works with the new server fields, or with the tag saved in remarks / payment reference
+  const txt = [r.remarks, r.pay_ref, r.payment_ref, r.reference, r.payment_plan, r.plan, extra].filter(Boolean).join(' ');
+  if (r.payment_plan !== EMI && !/no cost emi/i.test(txt)) return null;
+  const m = /Student fees ₹?\s*([\d.,]+)/i.exec(txt), md = /EMI deduction ₹?\s*([\d.,]+)/i.exec(txt), net = Number(r.revenue ?? r.value) || 0;
+  const student = r.student_fees ? Number(r.student_fees) : m ? Number(m[1].replace(/,/g, '')) : (r.emi_deduction != null && r.emi_deduction !== '' ? net + Number(r.emi_deduction) : md ? net + Number(md[1].replace(/,/g, '')) : null);
+  return { student, net, ded: student != null ? student - net : null };
+}
+function planUi() {
+  const pl = $('#f_pay_plan'); if (!pl) return;
+  const on = pl.value === EMI, was = pl.dataset.prev === EMI, adm = !!me && me.role === 'admin', d = $('#f_emi_deduction'), fp = $('#f_fees_paid'), w = $('[data-w=emi_deduction]');
+  if (!emiCfg.enabled && !on) { const o = pl.querySelector(`option[value="${EMI}"]`); if (o) o.remove(); }
+  w.classList.toggle('hide', !on); d.readOnly = !adm; fp.readOnly = on;
+  if (on && !was) { d.value = emiCfg.deduction; const dt = $('#f_payment_date'); if (!dt.value) dt.value = new Date().toISOString().slice(0, 10);
+    const pm = $('#f_payment_method'); if (!pm.value) { const o = [...pm.options].find(x => /emi|finance|loan/i.test(x.value)); if (o) pm.value = o.value; } }
+  if (on && !adm) d.value = emiCfg.deduction;
+  if (on) fp.value = fv('revenue');
+  if (!on && was) fp.value = '';
+  $('#emi_note').textContent = adm ? 'Admin: you can change it for this admission. Default ' + inr(emiCfg.deduction) + '.' : 'Set by admin. Deducted from the counsellor\'s revenue, not from the student.';
+  pl.dataset.prev = pl.value;
+}
+
+/* ---- KPI cards with icons ---- */
+const KI = { cap: '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>', x: '<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', rupee: '<path d="M7 5h10M7 9h10M7 5c5 0 5 8 0 8h-.5L14 20"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>', wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.2"/>',
+  alert: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5h.01"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', team: ICONS.users, file: ICONS.files,
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0"/>', card: ICONS.emi, refund: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', pie: '<path d="M12 3v9h9"/><circle cx="12" cy="12" r="9"/>' };
+const KC = (l, v, s, tone, icon, prog) => `<div class="kpi t-${tone || 'pri'}" data-dk><div class="ki">${ico(KI[icon] || KI.trend)}</div><span>${l}</span><b>${v}</b><p>${s || ''}</p>${prog != null && isFinite(prog) ? `<div class="kpg"><i style="width:${Math.max(0, Math.min(100, prog)).toFixed(1)}%"></i></div>` : ''}</div>`;
+const KMAP = [[/emi|deduction/i, 'card', 'violet'], [/refund/i, 'refund', 'bad'], [/overdue|missed/i, 'alert', 'bad'], [/remaining|unpaid|not yet paid|outstanding|balance/i, 'flag', 'warn'], [/achiev|above/i, 'trend', 'ok'],
+  [/target/i, 'target', 'pri'], [/employee|counsellor|users|team|manager|leader/i, 'team', 'violet'], [/estimated|incentive/i, 'gift', 'pink'], [/approved/i, 'check', 'blue'], [/paid|collect|received|revenue|actual/i, 'wallet', 'ok'],
+  [/size/i, 'pie', 'slate'], [/file/i, 'file', 'teal'], [/fees/i, 'rupee', 'blue'], [/admission|record/i, 'cap', 'blue'], [/rate|%/i, 'pie', 'teal']];
+function decorateKpis(root) {
+  root.querySelectorAll('.kpi:not([data-dk])').forEach(k => { k.setAttribute('data-dk', ''); const lab = (k.querySelector('span') || {}).textContent || '', m = KMAP.find(x => x[0].test(lab)) || [0, 'trend', 'pri'];
+    if (!/\bt-/.test(k.className)) k.classList.add('t-' + m[2]); k.insertAdjacentHTML('afterbegin', `<div class="ki">${ico(KI[m[1]])}</div>`); });
+}
+const ringSvg = (p, sub, o = {}) => { const sz = o.size || 132, sw = o.sw || 11, r = (sz - sw) / 2, c = 2 * Math.PI * r, f = p == null ? 0 : Math.max(0, Math.min(100, p));
+  return `<div class="ring" style="width:${sz}px;height:${sz}px" role="img" aria-label="${p == null ? 'No target' : p.toFixed(1) + '% ' + sub}"><svg width="${sz}" height="${sz}"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" style="stroke:${o.track || '#ffffff3d'}" stroke-width="${sw}"/><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" style="stroke:${o.col || '#fff'}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c * f / 100).toFixed(1)} ${c.toFixed(1)}"/></svg><div><span><b>${p == null ? '—' : p.toFixed(1) + '%'}</b><small>${sub}</small></span></div></div>`; };
+
+/* ---- filter row + click-to-sort on every table ---- */
+const TF = new Map();   // filter values remembered per table, so they survive refreshes, paging and re-sorting
+let dlN = 0;
+const numOf = t => { const v = parseFloat(String(t).replace(/[−–]/g, '-').replace(/[₹,%\s]/g, '')); return isNaN(v) ? null : v; };
+function cellVal(td) {
+  if (!td) return ''; const c = td.cloneNode(true); c.querySelectorAll('select,input,button,svg,datalist').forEach(x => x.remove());
+  let t = c.textContent; td.querySelectorAll('select,input:not([type=checkbox]):not([type=file])').forEach(el => { t += ' ' + (el.tagName === 'SELECT' ? ((el.selectedOptions[0] || {}).textContent || '') : el.value); });
+  return t.replace(/\s+/g, ' ').trim();
+}
+function matchF(val, f, num) {
+  f = f.trim(); if (!f) return true; let m;
+  if (num) { const v = numOf(val);
+    if ((m = /^(>=|<=|>|<|=)\s*(-?[\d,.]+)$/.exec(f))) { const n = numOf(m[2]); if (v == null) return false; return m[1] === '>' ? v > n : m[1] === '<' ? v < n : m[1] === '>=' ? v >= n : m[1] === '<=' ? v <= n : v === n; }
+    if ((m = /^([\d,.]+)\s*(?:-|to|\.\.)\s*([\d,.]+)$/.exec(f))) { const a = numOf(m[1]), b = numOf(m[2]); return v != null && v >= Math.min(a, b) && v <= Math.max(a, b); } }
+  const lv = val.toLowerCase();
+  return f.toLowerCase().split('|').map(x => x.trim()).filter(Boolean).some(x => x.startsWith('!') ? !lv.includes(x.slice(1)) : lv.includes(x));
+}
+const isPin = r => /^total$/i.test(((r.cells[0] || {}).textContent || '').trim());
+function tParts(tb) {
+  const hr = [...tb.rows].find(r => r.querySelector('th') && !r.classList.contains('tf')); if (!hr) return null;
+  return { hr, rows: [...tb.rows].filter(r => r !== hr && !r.classList.contains('tf') && !r.querySelector('th') && !(r.cells.length === 1 && r.cells[0].colSpan > 1)) };
+}
+const hText = th => th.textContent.replace(/[▲▼]/g, '').trim();
+function enhanceTable(tb) {
+  if (tb.hasAttribute('data-nf')) return; const P = tParts(tb); if (!P) return; const { hr, rows } = P;
+  let fr = tb.querySelector('tr.tf');
+  if (!fr) {
+    const host = tb.closest('dialog,[id]'), sig = (host ? host.id : '') + '|' + view + '|' + [...hr.cells].map(hText).join('/');
+    fr = document.createElement('tr'); fr.className = 'tf'; tb._sig = sig;
+    [...hr.cells].forEach((th, i) => { const c = document.createElement('th'); c.colSpan = th.colSpan; if (th.classList.contains('n')) c.className = 'n';
+      const lab = hText(th); if (lab) { const inp = document.createElement('input'); inp.type = 'search'; inp.dataset.ci = i; inp.autocomplete = 'off'; inp.placeholder = th.classList.contains('n') ? 'e.g. >1000' : 'Filter'; inp.title = th.classList.contains('n') ? 'Type a number, >, <, >=, <=, or a range like 10000-50000' : 'Type to filter. Use | for OR (Paid|Pending) and ! to exclude (!Cancelled)'; inp.setAttribute('aria-label', 'Filter ' + lab); c.appendChild(inp); }
+      fr.appendChild(c);
+      if (lab && !th.dataset.k) { th.classList.add('srt'); th.title = 'Click to sort'; th.addEventListener('click', () => sortT(tb, i, th)); } });
+    hr.after(fr);
+    const bar = document.createElement('div'); bar.className = 'tfbar hide'; bar.innerHTML = '<span></span><button type="button" class="btn alt sm">Clear column filters</button>'; tb.before(bar); tb._bar = bar;
+    bar.querySelector('button').onclick = () => { fr.querySelectorAll('input').forEach(x => x.value = ''); TF.delete(sig); applyTF(tb); };
+    fr.addEventListener('input', () => { TF.set(sig, [...fr.querySelectorAll('input')].map(x => [x.dataset.ci, x.value])); applyTF(tb); });
+    (TF.get(sig) || []).forEach(([ci, v]) => { const x = fr.querySelector(`input[data-ci="${ci}"]`); if (x) x.value = v; });
+  }
+  fr.querySelectorAll('input').forEach(inp => {   // suggestions: the distinct values in that column
+    if (hr.cells[+inp.dataset.ci].classList.contains('n')) return;
+    const vals = [...new Set(rows.map(r => cellVal(r.cells[+inp.dataset.ci])).filter(Boolean))]; if (!vals.length || vals.length > 40) return;
+    const sigv = vals.join('\u0001'); if (inp._dv === sigv) return; inp._dv = sigv;
+    let dl = inp.list; if (!dl) { dl = document.createElement('datalist'); dl.id = 'dl' + (++dlN); inp.after(dl); inp.setAttribute('list', dl.id); }
+    dl.innerHTML = vals.sort().map(v => `<option value="${esc(v)}">`).join('');
+  });
+  applyTF(tb);
+}
+function applyTF(tb) {
+  const P = tParts(tb), fr = tb.querySelector('tr.tf'); if (!P || !fr) return;
+  const fs = [...fr.querySelectorAll('input')].filter(x => x.value.trim()).map(x => ({ i: +x.dataset.ci, v: x.value, n: P.hr.cells[+x.dataset.ci].classList.contains('n') }));
+  fr.querySelectorAll('input').forEach(x => x.classList.toggle('on', !!x.value.trim()));
+  let shown = 0, all = 0; P.rows.forEach(r => { const pin = isPin(r), ok = pin || fs.every(f => matchF(cellVal(r.cells[f.i]), f.v, f.n)); r.classList.toggle('tfhide', !ok); if (!pin) { all++; if (ok) shown++; } });
+  if (tb._bar) { tb._bar.classList.toggle('hide', !fs.length); tb._bar.querySelector('span').textContent = `Showing ${shown} of ${all} rows${view === 'records' && tb.closest('#body') ? ' on this page' : ''}`; }
+}
+function sortT(tb, i, th) {
+  const P = tParts(tb); if (!P) return; const d = th.dataset.sd === 'asc' ? 'desc' : 'asc', num = th.classList.contains('n'), mul = d === 'asc' ? 1 : -1;
+  P.hr.querySelectorAll('th').forEach(x => { if (x !== th) { delete x.dataset.sd; x.removeAttribute('aria-sort'); } }); th.dataset.sd = d; th.setAttribute('aria-sort', d === 'asc' ? 'ascending' : 'descending');
+  const kf = r => { const v = cellVal(r.cells[i]); return num ? (numOf(v) ?? -Infinity) : v.toLowerCase(); }, groups = new Map();
+  P.rows.forEach(r => { if (!groups.has(r.parentNode)) groups.set(r.parentNode, []); groups.get(r.parentNode).push(r); });
+  groups.forEach((rs, par) => { const pin = rs.filter(isPin), rest = rs.filter(r => !isPin(r));
+    rest.sort((a, b) => { const x = kf(a), y = kf(b); return (num ? x - y : String(x).localeCompare(String(y), 'en', { numeric: true })) * mul; }); [...rest, ...pin].forEach(r => par.appendChild(r)); });
+}
+function enhance() { decorateKpis(document); document.querySelectorAll('#main table, dialog table').forEach(enhanceTable); }
+let enhQ = false;
+new MutationObserver(ms => { if (ms.every(m => m.target.closest && m.target.closest('tr.tf,.tfbar,.ki,#toast,datalist'))) return; if (enhQ) return; enhQ = true; requestAnimationFrame(() => { enhQ = false; enhance(); }); }).observe(document.body, { childList: true, subtree: true });
 
 /* ---- auth ---- */
 try { token = sessionStorage.getItem('tk'); } catch (e) {}
@@ -186,9 +336,9 @@ $('#lf').onsubmit = async e => {
 async function boot() {
   try {
     const b = await api('bootstrap');
-    me = b.user; opts = b.opts; counsellors = b.counsellors; people = b.people || people;
+    me = b.user; opts = b.opts; counsellors = b.counsellors; people = b.people || people; setEmiCfg(b.emi);
     $('#login').classList.add('hide'); $('#app').classList.remove('hide');
-    $('#nu').classList.toggle('hide', me.role !== 'admin'); $('#nt').classList.toggle('hide', me.role !== 'admin'); $('#nip').classList.toggle('hide', me.role !== 'admin');
+    $('#nu').classList.toggle('hide', me.role !== 'admin'); $('#nt').classList.toggle('hide', me.role !== 'admin'); $('#nip').classList.toggle('hide', me.role !== 'admin'); $('#nfl').classList.toggle('hide', me.role !== 'admin'); $('#nemi').classList.toggle('hide', me.role !== 'admin'); loadEmiCfg();
     $('#who').innerHTML = `<span class="av">${esc((me.name || '?')[0].toUpperCase())}</span><span><b>${esc(me.name)}</b><br><small>${ROLE[me.role]}</small></span>`;
     me.mustChange ? openPw(true) : go('overview');
   } catch (e) { $('#lerr').textContent = e.message; }
@@ -207,6 +357,8 @@ function go(v) {
   if (v === 'board') return boardView();
   if (v === 'policy') return policyView();
   if (v === 'inc') return incView();
+  if (v === 'files') return filesView();
+  if (v === 'emi') return emiView();
   document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   const canAdd = true;   // all roles can add admissions; the server limits which counsellors each role may pick
   const yr = new Date().getFullYear();
@@ -231,7 +383,7 @@ async function load() {
 }
 
 /* ---- overview ---- */
-const charts = {}, CL = ['#1d5bd6', '#4a90ff', '#0f9d74', '#d69e2e', '#7c5cff', '#e0576b', '#64748b'];
+const charts = {}, CL = ['#ea580c', '#fdba74', '#0f9d74', '#d69e2e', '#7c2d12', '#e0576b', '#78716c'], tgtColor = () => document.documentElement.dataset.theme === 'dark' ? '#fde68a' : '#7c2d12';
 function mk(id, cfg) {
   if (charts[id]) charts[id].destroy(); const el = $('#' + id); if (!el) return;
   const cs = getComputedStyle(document.documentElement); Chart.defaults.color = cs.getPropertyValue('--mute').trim(); Chart.defaults.borderColor = cs.getPropertyValue('--line').trim();
@@ -240,18 +392,32 @@ function mk(id, cfg) {
 const chartBox = (t, id, has, msg) => `<div class="panel"><h3>${t}</h3>${has ? `<div class="cv"><canvas id="${id}"></canvas></div>` : `<div class="empty">${msg}</div>`}</div>`;
 async function overview() {
   const y = +$('#yr').value, m = $('#mo').value, d = await api('dashboard', { year: y, month: m ? +m : null }), k = d.kpi;
-  const tg0 = k.target == null ? `<b class="na">Target Not Assigned</b><p>${me.role === 'admin' ? 'Set it under Target management.' : 'Ask your admin to assign a revenue target.'}</p>` : `<b>${inr(k.target)}</b><p>${m ? MN[m - 1] + ' ' : ''}${y} revenue target</p>`;
-  const K = (l, v, s, acc) => `<div class="kpi${acc ? ' acc' : ''}"><span>${l}</span><b>${v}</b><p>${s || ''}</p></div>`;
-  const kp = [K('Total admissions', k.total, 'Created in period'), K('Completed', k.completed, 'Eligible status'), K('Cancelled', k.cancelled), K('Pending', k.pending, 'Pending verification'),
-    K('Eligible revenue', inr(k.revenue), 'Payments received in period, net of refunds', 1), `<div class="kpi acc"><span>Revenue target</span>${tg0}</div>`,
-    K('Achievement', k.ach == null ? '<b class="na" style="font-size:17px">Target Not Assigned</b>' : k.ach.toFixed(1) + '%', k.above ? inr(k.above) + ' above target' : ''),
-    K('Remaining target', k.remaining == null ? '—' : inr(k.remaining), k.remaining == null ? '' : 'Still to collect'), K('Total course fees', inr(k.feesTotal), 'Eligible admissions in period'), K('Payments this month', inr(k.payMonth), 'Received this calendar month'), K('Payments this year', inr(k.payYear), 'Received this calendar year'),
-    K('Gross collections', inr(k.gross), 'Refunds ' + inr(k.refunds)), K('Outstanding balance', inr(k.outstanding), 'Course fees minus payments received'), K('Pending collections', inr(k.pendingCollections), 'Not yet due'),
-    K('Overdue collections', inr(k.overdue), k.overdueCount + ' admissions past due date'), K('Fully paid', k.paidCount, 'admissions'), K('Partially paid', k.partialCount, 'admissions'), K('No payment yet', k.noPaymentCount, 'admissions'),
-    K('Avg revenue / completed admission', inr(k.avg)), me.role === 'counsellor' ? '' : K('Active counsellors', k.agents, 'In your scope'), d.canInc ? K('Estimated incentive', inr(k.incentive), me.role === 'counsellor' && m ? `<a href="#" data-stm="${esc(me.id)}">View statement</a>` : 'Based on money collected') : ''];
-  if (d.managerIncentive) kp.push(K(me.role === 'admin' ? 'Manager incentives (est.)' : 'My team incentive', d.managerIncentive.configured ? inr(d.managerIncentive.amount) : 'Not configured', d.managerIncentive.configured ? (d.managerIncentive.level ? 'Level ' + esc(d.managerIncentive.level) + ' · ' + d.managerIncentive.rate + '% of team collections' : 'Each manager on own team collections, by month') : (me.role === 'admin' ? 'Set it under Incentive policy.' : 'Manager incentive policy not configured.')));
+  const per = (m ? MN[m - 1] + ' ' : '') + y, hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const fees = k.revenue + k.outstanding, colR = fees > 0 ? k.revenue / fees * 100 : null, pays = k.paidCount + k.partialCount + k.noPaymentCount, sh = n => pays ? n / pays * 100 : null;
+  const achTone = k.ach == null ? 'slate' : k.ach >= 100 ? 'ok' : k.ach >= 70 ? 'warn' : 'bad', NA = '<span style="font-size:17px;color:var(--warn)">Not assigned</span>';
+  const hero = `<div class="hero"><div><small>${greet}, ${esc((me.name || '').split(' ')[0])} · ${ROLE[me.role]}</small><h2>${per} at a glance</h2>
+    <p>Collected <b>${inr(k.revenue)}</b>${k.target != null ? ' of <b>' + inr(k.target) + '</b> target' + (k.above ? ' · <b>' + inr(k.above) + '</b> above target' : k.remaining ? ' · <b>' + inr(k.remaining) + '</b> to go' : '') : ' · no revenue target assigned yet'}</p>
+    <div class="hchips"><span><b>${k.total}</b> admissions</span><span><b>${k.completed}</b> completed</span><span><b>${k.pending}</b> pending</span><span><b>${inr(k.outstanding)}</b> outstanding</span>${k.overdueCount ? `<span><b>${k.overdueCount}</b> overdue</span>` : ''}${d.canInc ? `<span>Est. incentive <b>${inr(k.incentive)}</b></span>` : ''}</div></div>
+    ${ringSvg(k.ach, k.ach == null ? 'no target' : 'of target')}</div>`;
+  const G = (t, cards) => `<div class="kh">${t}</div><div class="kpis">${cards.filter(Boolean).join('')}</div>`;
+  const mi = d.managerIncentive;
+  const kp = [
+    G('Admissions', [KC('Total admissions', k.total, 'Created in ' + per, 'blue', 'cap'), KC('Completed', k.completed, k.total ? (k.completed / k.total * 100).toFixed(0) + '% of admissions · eligible' : 'Eligible status', 'ok', 'check', k.total ? k.completed / k.total * 100 : null),
+      KC('Pending', k.pending, 'Pending verification', 'warn', 'clock', k.total ? k.pending / k.total * 100 : null), KC('Cancelled', k.cancelled, k.total ? (k.cancelled / k.total * 100).toFixed(0) + '% of admissions' : '', 'bad', 'x', k.total ? k.cancelled / k.total * 100 : null),
+      KC('Avg revenue / completed', inr(k.avg), 'Per completed admission', 'violet', 'trend')]),
+    G('Revenue and target', [KC('Eligible revenue', inr(k.revenue), 'Received in period, net of refunds', 'ok', 'wallet'), KC('Revenue target', k.target == null ? NA : inr(k.target), k.target == null ? (me.role === 'admin' ? 'Set it under Target management.' : 'Ask your admin to assign one.') : per + ' revenue target', 'pri', 'target'),
+      KC('Achievement', k.ach == null ? NA : k.ach.toFixed(1) + '%', k.above ? inr(k.above) + ' above target' : k.ach == null ? '' : 'Revenue ÷ target', achTone, 'trend', k.ach), KC('Remaining target', k.remaining == null ? '—' : inr(k.remaining), k.remaining == null ? '' : 'Still to collect', 'warn', 'flag'),
+      KC('Total course fees', inr(k.feesTotal), 'Eligible admissions in period', 'blue', 'rupee')]),
+    G('Collections', [KC('Payments this month', inr(k.payMonth), 'Received this calendar month', 'teal', 'cal'), KC('Payments this year', inr(k.payYear), 'Received this calendar year', 'teal', 'cal'),
+      KC('Gross collections', inr(k.gross), 'Refunds ' + inr(k.refunds), 'ok', 'wallet'), KC('Outstanding balance', inr(k.outstanding), colR == null ? 'Course fees minus payments' : colR.toFixed(1) + '% of fees collected', 'warn', 'flag', colR),
+      KC('Pending collections', inr(k.pendingCollections), 'Not yet due', 'slate', 'clock'), KC('Overdue collections', inr(k.overdue), k.overdueCount + ' admissions past due date', k.overdue > 0 ? 'bad' : 'ok', 'alert')]),
+    G('Payment health', [KC('Fully paid', k.paidCount, 'admissions' + (pays ? ' · ' + sh(k.paidCount).toFixed(0) + '%' : ''), 'ok', 'check', sh(k.paidCount)), KC('Partially paid', k.partialCount, 'admissions' + (pays ? ' · ' + sh(k.partialCount).toFixed(0) + '%' : ''), 'warn', 'pie', sh(k.partialCount)),
+      KC('No payment yet', k.noPaymentCount, 'admissions' + (pays ? ' · ' + sh(k.noPaymentCount).toFixed(0) + '%' : ''), 'slate', 'clock', sh(k.noPaymentCount)), KC('No Cost EMI deduction', inr(emiCfg.deduction), 'Per EMI admission, taken off counsellor revenue', 'violet', 'card')]),
+    (me.role !== 'counsellor' || d.canInc || mi) ? G('Team and incentive', [me.role === 'counsellor' ? '' : KC('Active counsellors', k.agents, 'In your scope', 'violet', 'team'),
+      d.canInc ? KC('Estimated incentive', inr(k.incentive), me.role === 'counsellor' && m ? `<a href="#" data-stm="${esc(me.id)}">View statement</a>` : 'Based on money collected', 'pink', 'gift') : '',
+      mi ? KC(me.role === 'admin' ? 'Manager incentives (est.)' : 'My team incentive', mi.configured ? inr(mi.amount) : NA, mi.configured ? (mi.level ? 'Level ' + esc(mi.level) + ' · ' + mi.rate + '% of team collections' : 'Each manager on own team collections, by month') : (me.role === 'admin' ? 'Set it under Incentive policy.' : 'Manager incentive policy not configured.'), 'pink', 'gift') : '']) : ''];
   const mc = d.months.filter(x => x.completed + x.cancelled + x.pending > 0 || x.target != null || x.revenue);
-  let out = `<div class="kpis">${kp.join('')}</div><div class="cg">
+  let out = `${hero}${kp.join('')}<div class="kh">Trends</div><div class="cg">
     ${chartBox('Monthly revenue vs target, ' + y, 'c_rev', d.months.some(x => x.revenue || x.target != null), 'No revenue or targets for this year yet.')}
     ${chartBox('Payment collection', 'c_col', k.revenue || k.outstanding || k.refunds, 'No payments recorded yet.')}
     ${chartBox('Admission status', 'c_st', d.statuses.length, 'No admissions in this period.')}
@@ -267,7 +433,7 @@ async function overview() {
   $('#body').innerHTML = out;
   document.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { $('#mo').value = c.dataset.m; load(); });
   document.querySelectorAll('[data-stm]').forEach(b => b.onclick = e => { e.preventDefault(); openStatement(b.dataset.stm, y, +m); });
-  mk('c_rev', { data: { labels: MN, datasets: [{ type: 'bar', label: 'Revenue received', data: d.months.map(x => x.revenue), backgroundColor: CL[0], borderRadius: 4 }, { type: 'line', label: 'Target', data: d.months.map(x => x.target), borderColor: CL[3], backgroundColor: CL[3], spanGaps: false, tension: .25 }] },
+  mk('c_rev', { data: { labels: MN, datasets: [{ type: 'bar', label: 'Revenue received', data: d.months.map(x => x.revenue), backgroundColor: CL[0], borderRadius: 4 }, { type: 'line', label: 'Target', data: d.months.map(x => x.target), borderColor: tgtColor(), backgroundColor: tgtColor(), spanGaps: false, tension: .25 }] },
     options: { scales: { y: { ticks: { callback: v => inr(v) } } }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + inr(c.parsed.y) } } } } });
   mk('c_col', { type: 'doughnut', data: { labels: ['Received (net)', 'Refunded', 'Outstanding'], datasets: [{ data: [k.revenue, k.refunds, k.outstanding], backgroundColor: [CL[2], CL[5], CL[3]], borderWidth: 0 }] }, options: { cutout: '62%', plugins: { tooltip: { callbacks: { label: c => c.label + ': ' + inr(c.parsed) } } } } });
   mk('c_st', { type: 'doughnut', data: { labels: d.statuses.map(x => x.name), datasets: [{ data: d.statuses.map(x => x.count), backgroundColor: CL, borderWidth: 0 }] }, options: { cutout: '62%' } });
@@ -300,14 +466,21 @@ async function records() {
   const d = await api('records', prm);
   if (!d.rows.length) { $('#body').innerHTML = '<div class="panel empty">No admission records match these filters.</div>'; return; }
   const st = r => me.role === 'admin' ? `<select data-id="${esc(r.record_id)}">${opts.status.map(s => `<option${s === r.status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>` : esc(r.status);
-  const pb = r => `<span class="bdg ${r.pay_status === 'Paid' ? 'ok' : r.pay_status === 'Partially Paid' ? 'warn' : 'mute'}">${r.pay_status}</span>${r.overdue ? ' <span class="bdg bad">Overdue</span>' : ''}${r.needs_reconciliation ? ' <span class="bdg info" title="Marked paid in old data but no payment history exists">Needs reconciliation</span>' : ''}`;
-  $('#body').innerHTML = `<div class="panel"><p class="sub" style="margin:0 0 10px">Filtered totals · Course fees <b>${inr(d.sums.fees)}</b> · Received <b>${inr(d.sums.received)}</b> · Outstanding <b>${inr(d.sums.outstanding)}</b></p>
-    <table><tr><th>Date</th><th>Application no.</th><th>Candidate</th><th>Course</th><th>University</th><th>Counsellor</th><th>Status</th><th class="n">Course fees</th><th class="n">Received</th><th class="n">Outstanding</th><th>Payment</th><th>Next due</th><th></th></tr>
-    ${d.rows.map(r => `<tr><td>${esc(r.done_date)}</td><td>${esc(r.app_no)}</td><td>${esc(r.candidate)}</td><td>${esc(r.course)}</td><td>${esc(r.university)}</td><td>${esc(r.counsellor)}</td><td>${st(r)}</td><td class="n">${inr(r.revenue)}</td><td class="n">${inr(r.received)}</td><td class="n"><b style="color:${r.balance > 0 ? (r.overdue ? 'var(--bad)' : 'var(--warn)') : 'var(--ok)'}">${inr(r.balance)}</b></td><td>${pb(r)}</td><td style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${esc(r.next_due) || '—'}</td><td><button class="btn alt sm" data-p="${esc(r.record_id)}">${r.balance > 0 ? 'Add payment' : 'Payments'}</button></td></tr>`).join('')}</table>
+  d.rows.forEach(r => { r._emi = emiInfo(r); });
+  const fee = r => r._emi && r._emi.student != null ? `${inr(r._emi.student)}<span class="mini">Counsellor ${inr(r.revenue)} · EMI −${inr(r._emi.ded)}</span>` : inr(r.revenue);
+  const pb = r => r._emi && r.balance <= 0 ? `<span class="bdg emi">${EMI}</span> <span class="bdg ok">Full payment</span>` : (r._emi ? `<span class="bdg emi">${EMI}</span> ` : '') + `<span class="bdg ${r.pay_status === 'Paid' ? 'ok' : r.pay_status === 'Partially Paid' ? 'warn' : 'mute'}">${r.pay_status}</span>${r.overdue ? ' <span class="bdg bad">Overdue</span>' : ''}${r.needs_reconciliation ? ' <span class="bdg info" title="Marked paid in old data but no payment history exists">Needs reconciliation</span>' : ''}`;
+  const em = d.rows.filter(r => r._emi), cr = d.sums.fees ? d.sums.received / d.sums.fees * 100 : null;
+  $('#body').innerHTML = `<div class="kpis">${KC('Matching admissions', Number(d.total).toLocaleString('en-IN'), 'All pages, current filters', 'blue', 'cap')}${KC('Course fees (counsellor revenue)', inr(d.sums.fees), 'No Cost EMI deductions already taken off', 'violet', 'rupee')}
+    ${KC('Received', inr(d.sums.received), cr == null ? '' : cr.toFixed(1) + '% collected', 'ok', 'wallet', cr)}${KC('Outstanding', inr(d.sums.outstanding), 'Still to collect', d.sums.outstanding > 0 ? 'warn' : 'ok', 'flag')}
+    ${KC('No Cost EMI on this page', em.length, em.length ? 'Student fees ' + inr(em.reduce((t, r) => t + (r._emi.student || 0), 0)) + ' · deductions ' + inr(em.reduce((t, r) => t + (r._emi.ded || 0), 0)) : 'None on this page', 'violet', 'card')}</div>
+    <div class="panel"><p class="sub" style="margin:0 0 10px">Every column has a filter box under its heading, and you can click a heading to sort. The filters above (year, month, status, More filters) search all pages.</p>
+    <table><tr><th>Date</th><th>Application no.</th><th>Candidate</th><th>Course</th><th>University</th><th>Counsellor</th><th>Plan</th><th>Status</th><th class="n">Course fees</th><th class="n">Received</th><th class="n">Outstanding</th><th>Payment</th><th>Next due</th><th></th></tr>
+    ${d.rows.map(r => `<tr><td>${esc(r.done_date)}</td><td>${esc(r.app_no)}</td><td>${esc(r.candidate)}</td><td>${esc(r.course)}</td><td>${esc(r.university)}</td><td>${esc(r.counsellor)}</td><td>${r._emi ? `<span class="bdg emi">${EMI}</span>` : 'Regular'}</td><td>${st(r)}</td><td class="n">${fee(r)}</td><td class="n">${inr(r.received)}</td><td class="n"><b style="color:${r.balance > 0 ? (r.overdue ? 'var(--bad)' : 'var(--warn)') : 'var(--ok)'}">${inr(r.balance)}</b></td><td>${pb(r)}</td><td style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${esc(r.next_due) || '—'}</td><td><button class="btn alt sm" data-p="${esc(r.record_id)}">${r.balance > 0 ? 'Add payment' : 'Payments'}</button> <button class="btn alt sm" data-fl="${esc(r.record_id)}" data-ap="${esc(r.app_no)}">Files${r.proofs ? ' (' + r.proofs + ')' : ''}</button></td></tr>`).join('')}</table>
     <div class="acts" style="align-items:center"><span style="margin-right:auto;color:var(--mute)">${d.total} records · page ${d.page} of ${d.pages}</span>
     <button class="btn alt" id="pv" ${d.page <= 1 ? 'disabled' : ''}>Previous</button><button class="btn alt" id="nx" ${d.page >= d.pages ? 'disabled' : ''}>Next</button></div></div>`;
   $('#pv').onclick = () => { rp--; load(); }; $('#nx').onclick = () => { rp++; load(); };
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openPay(b.dataset.p));
+  document.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => openFiles(b.dataset.fl, b.dataset.ap));
   document.querySelectorAll('select[data-id]').forEach(s => s.onchange = async () => {
     try { await api('update_status', { record_id: s.dataset.id, status: s.value }); toast('Status updated'); } catch (e) { toast(e.message); load(); }
   });
@@ -317,9 +490,24 @@ async function records() {
 const FSPEC = [['sec', 'A. Admission details'], ['process', 'Process', 'select', 1, 'process'], ['done_date', 'Admission done date', 'date', 1], ['app_no', 'Application number', 'text', 1], ['candidate', 'Candidate name', 'text', 1],
   ['phone', 'Contact number', 'tel', 1], ['campus', 'Campus', 'select', 1, 'campus'], ['course', 'Course selected', 'select', 1, 'course'], ['status', 'Admission status', 'select', 1, 'status'],
   ['source', 'Lead source', 'select', 1, 'source'], ['university', 'University name', 'select', 1, 'university'],
-  ['sec', 'B. Course fees and initial payment'], ['revenue', 'Total Course Fees (₹)', 'number', 1], ['fees_paid', 'Fees Paid (₹)', 'number', 1], ['payment_date', 'Payment date', 'date', 0], ['payment_method', 'Payment method', 'select', 0, 'method'],
-  ['pay_ref', 'Payment reference', 'text', 0], ['calc'], ['sec', 'C. Payment schedule and remarks'], ['next_due_date', 'Next payment due date', 'date', 0], ['remarks', 'Remarks', 'textarea', 0]];
-const touched = new Set(); let showAll = false;
+  ['sec', 'B. Course fees and initial payment'], ['pay_plan', 'Payment plan', 'plan', 1], ['revenue', 'Total Course Fees (₹)', 'number', 1], ['emi_deduction', 'No Cost EMI deduction (₹)', 'number', 0], ['fees_paid', 'Fees Paid (₹)', 'number', 1], ['payment_date', 'Payment date', 'date', 0], ['payment_method', 'Payment method', 'select', 0, 'method'],
+  ['pay_ref', 'Payment reference', 'text', 0], ['calc'], ['sec', 'C. Payment schedule and remarks'], ['next_due_date', 'Next payment due date', 'date', 0], ['remarks', 'Remarks', 'textarea', 0], ['sec', 'D. Admission proof (optional)'], ['files', 'Admission proof', 'file', 0]];
+const touched = new Set(); let showAll = false, chosen = [], pend = null;
+const MAXB = 10 * 1024 * 1024, fsz = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const CH = 1572864;   // a file travels in pieces of 1.5 MB, so no single request is large
+const upErr = e => /Unknown action/.test(e.message) ? new Error('The server is on an older version. In Apps Script choose Deploy > Manage deployments > Edit > New version > Deploy, then reload this page.') : e;
+async function uploadFile(it, base, pub, onPart) {
+  const f = it.file, total = Math.max(1, Math.ceil(f.size / CH)); let last = null;
+  for (let i = 0; i < total; i++) {
+    const data = await readB64(f.slice(i * CH, Math.min(f.size, (i + 1) * CH)));
+    for (let a = 1; ; a++) {
+      try { if (onPart) onPart(i + 1, total); last = await api(pub ? 'public_upload_chunk' : 'upload_chunk', { ...base, name: f.name, type: f.type, upload_id: it.key, idem_key: it.key, index: i, total, final: i === total - 1, data }); break; }
+      catch (e) { if (a >= 3 || !/Server error|Cannot reach/.test(e.message)) throw upErr(e); await new Promise(res => setTimeout(res, 700 * a)); }   // a dropped connection resends just this piece
+    }
+  }
+  return last;
+}
+const readB64 = f => new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result).split(',')[1] || ''); rd.onerror = () => rej(new Error('Could not read the file.')); rd.readAsDataURL(f); });
 const fv = k => { const e = $('#f_' + k); return e ? String(e.value).trim() : ''; };
 function vForm() {
   const E = {}, today = new Date().toISOString().slice(0, 10), staff = !me || me.role !== 'counsellor';
@@ -328,24 +516,38 @@ function vForm() {
   if (fv('phone') && !/^\+?\d{10,13}$/.test(fv('phone').replace(/[\s-]/g, ''))) E.phone = 'Enter 10 to 13 digits.';
   const tot = Number(fv('revenue')), paid = Number(fv('fees_paid'));
   if (fv('revenue') && !(tot > 0)) E.revenue = 'Must be greater than 0.';
+  if (isEmiForm()) { const ded = emiDed(); if (!(ded >= 0)) E.emi_deduction = 'Enter 0 or more.'; else if (tot > 0 && ded >= tot) E.revenue = 'Must be more than the No Cost EMI deduction (' + inr(ded) + ').'; }
   if (fv('fees_paid') && !(paid >= 0)) E.fees_paid = 'Cannot be negative.'; else if (fv('fees_paid') && tot > 0 && paid > tot) E.fees_paid = 'Cannot be more than the total course fees.';
   if (paid > 0) { if (!fv('payment_date')) E.payment_date = 'Required when fees are paid.'; else if (fv('payment_date') > today) E.payment_date = 'Cannot be in the future.'; if (!fv('payment_method')) E.payment_method = 'Required when fees are paid.'; }
+  if (chosen.some(c => c.file.size > MAXB)) E.files = 'Each file must be 10 MB or smaller. Too large: ' + chosen.filter(c => c.file.size > MAXB).map(c => c.file.name).join(', ') + '.';
+  else if (chosen.some(c => c.file.size === 0)) E.files = 'A selected file is empty: ' + chosen.find(c => c.file.size === 0).file.name + '.';
+  else if (chosen.length > 10) E.files = 'You can attach at most 10 files.';
   return E;
 }
+function renderChosen() {
+  const ul = $('#fl_list'); if (!ul) return;
+  ul.innerHTML = chosen.map((c, i) => `<li><span>${esc(c.file.name)} · ${fsz(c.file.size)}${c.file.size > MAXB ? ' <b style="color:var(--bad)">too large</b>' : ''}</span><button type="button" class="btn alt sm" data-rmf="${i}">Remove</button></li>`).join('');
+  ul.querySelectorAll('[data-rmf]').forEach(b => b.onclick = () => { chosen.splice(+b.dataset.rmf, 1); renderChosen(); showErr(vForm()); });
+}
+function wireFiles() { const inp = $('#f_files'); inp.onchange = () => { [...inp.files].forEach(f => chosen.push({ file: f, key: key() })); inp.value = ''; touched.add('files'); renderChosen(); showErr(vForm()); }; renderChosen(); }
 function showErr(E) {
   FSPEC.concat([['counsellor_id']]).forEach(f => { const k = f[0], el = $('#e_' + k), inp = $('#f_' + k); if (!el) return; const m = (showAll || touched.has(k)) ? E[k] : ''; el.textContent = m || ''; if (inp) inp.classList.toggle('invalid', !!m); });
 }
 function calc() {
+  planUi();
+  if (isEmiForm()) { const tot = Number(fv('revenue')) || 0, ded = Math.max(emiDed() || 0, 0), net = Math.max(tot - ded, 0);
+    $('#calc').innerHTML = `<div><small>Student course fees</small><b>${inr(tot)}</b></div><div><small>Student paid</small><b>${inr(tot)}</b><span class="mini">Full payment via No Cost EMI</span></div><div><small>No Cost EMI deduction</small><b style="color:var(--bad)">− ${inr(ded)}</b></div><div><small>Counsellor revenue</small><b style="color:var(--ok)">${inr(net)}</b></div><div><small>Payment status</small><span class="bdg emi">No Cost EMI</span> <span class="bdg ok">Full payment</span></div>`; return; }
   const tot = Number(fv('revenue')) || 0, paid = Math.max(Number(fv('fees_paid')) || 0, 0), ok = paid <= tot, got = ok ? paid : 0, bal = Math.max(tot - got, 0), st = got <= 0 ? 'Pending' : bal <= 0 ? 'Paid' : 'Partially Paid';
   $('#calc').innerHTML = `<div><small>Total course fees</small><b>${inr(tot)}</b></div><div><small>Initial payment</small><b>${inr(got)}</b></div><div><small>Outstanding balance</small><b>${inr(bal)}</b></div><div><small>Payment status</small><span class="bdg ${st === 'Paid' ? 'ok' : st === 'Partially Paid' ? 'warn' : 'mute'}">${st}</span></div>`;
 }
 function openForm() {
-  idem = idem || key(); touched.clear(); showAll = false;
+  idem = idem || key(); touched.clear(); showAll = false; chosen = []; pend = null;
   const pub = !me, list = pub ? pubC : counsellors, staff = pub || me.role !== 'counsellor', today = new Date().toISOString().slice(0, 10);
   const fld = f => { const [k, l, t, rq, ok] = f; if (k === 'sec') return `<h4 class="sec">${l}</h4>`; if (k === 'calc') return '<div class="calc full" id="calc" aria-live="polite"></div>';
+    if (k === 'files') return '<div class="full" style="grid-column:1/-1"><input id="f_files" type="file" multiple aria-label="Admission proof files"><p class="sub">Any file type (photo, PDF, scan, document), up to 10 MB each, at most 10 files. You can add more later from the records list.</p><ul class="flist" id="fl_list"></ul><small class="fe" id="e_files"></small></div>';
     const a = `id="f_${k}" name="${k}"`, hint = k === 'payment_date' || k === 'payment_method' ? ' <small>(if fees paid)</small>' : '';
-    const inp = t === 'select' ? `<select ${a}><option value="">Select</option>${(opts[ok] || []).map(o => `<option>${esc(o)}</option>`).join('')}</select>` : t === 'textarea' ? `<textarea ${a} rows="2" maxlength="500"></textarea>` : `<input ${a} type="${t}"${t === 'number' ? ' min="0" step="0.01" inputmode="decimal"' : ''}>`;
-    return `<label class="${t === 'textarea' ? 'full' : ''}"><span class="${rq ? 'req' : ''}">${l}${hint}</span>${inp}<small class="fe" id="e_${k}"></small></label>`; };
+    const inp = t === 'plan' ? `<select ${a}><option value="Regular">Regular payment</option><option value="No Cost EMI">No Cost EMI</option></select>` : t === 'select' ? `<select ${a}><option value="">Select</option>${(opts[ok] || []).map(o => `<option>${esc(o)}</option>`).join('')}</select>` : t === 'textarea' ? `<textarea ${a} rows="2" maxlength="500"></textarea>` : `<input ${a} type="${t}"${t === 'number' ? ' min="0" step="0.01" inputmode="decimal"' : ''}>`;
+    return `<label data-w="${k}" class="${t === 'textarea' ? 'full' : ''}"><span class="${rq ? 'req' : ''}">${l}${hint}</span>${inp}${k === 'emi_deduction' ? '<small class="mini" id="emi_note"></small>' : ''}<small class="fe" id="e_${k}"></small></label>`; };
   const parts = FSPEC.map(fld);
   if (staff) { parts.splice(1, 0, `<label class="full"><span class="req">Counsellor</span><select id="f_counsellor_id"><option value="">Select</option>${list.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><small class="fe" id="e_counsellor_id"></small></label>`);
     if (pub) parts.splice(2, 0, '<label><span>Manager (auto)</span><input id="f_manager_name" readonly></label><label><span>Team Leader (auto)</span><input id="f_tl_name" readonly></label>'); }
@@ -353,22 +555,43 @@ function openForm() {
     parts.push('<p class="sub full" style="grid-column:1/-1">Online submissions are saved with the payment marked unverified until an admin verifies it.</p>'); }
   $('#fields').innerHTML = parts.join(''); $('#ferr').textContent = ''; $('#f_done_date').max = today; $('#f_payment_date').max = today;
   if (pub) $('#f_counsellor_id').onchange = e => { const c = pubC.find(x => x.id === e.target.value) || {}; $('#f_manager_name').value = c.manager_name || ''; $('#f_tl_name').value = c.tl_name || ''; };
-  document.querySelectorAll('#fields [id^=f_]').forEach(el => { const k = el.id.slice(2), on = () => { touched.add(k); if (k === 'fees_paid' && Number(el.value) > 0 && !$('#f_payment_date').value) $('#f_payment_date').value = today; calc(); showErr(vForm()); }; el.addEventListener('input', on); el.addEventListener('change', on); el.addEventListener('blur', () => { touched.add(k); showErr(vForm()); }); });
-  calc(); if (!$('#dlg').open) $('#dlg').showModal();
+  document.querySelectorAll('#fields [id^=f_]').forEach(el => { if (el.type === 'file') return; const k = el.id.slice(2), on = () => { touched.add(k); if (k === 'fees_paid' && Number(el.value) > 0 && !$('#f_payment_date').value) $('#f_payment_date').value = today; calc(); showErr(vForm()); }; el.addEventListener('input', on); el.addEventListener('change', on); el.addEventListener('blur', () => { touched.add(k); showErr(vForm()); }); });
+  wireFiles(); calc(); if (!$('#dlg').open) $('#dlg').showModal();
 }
-$('#cancel').onclick = () => $('#dlg').close();
-$('#clr').onclick = () => { $('#frm').reset(); touched.clear(); showAll = false; $('#ferr').textContent = ''; calc(); showErr({}); };
+$('#cancel').onclick = () => { pend = null; chosen = []; $('#dlg').close(); };
+$('#clr').onclick = () => { $('#frm').reset(); planUi(); touched.clear(); showAll = false; $('#ferr').textContent = ''; calc(); showErr({}); };
+async function sendFiles() {   // the admission is already saved; files go one by one, each with its own retry key
+  const fails = [], list = pend.list.slice(), el = $('#ferr');
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i]; el.style.color = 'var(--mute)'; el.textContent = 'Uploading file ' + (i + 1) + ' of ' + list.length + ': ' + it.file.name + '…';
+    try { await uploadFile(it, { record_id: pend.rid, token: pend.token }, !me, (pi, pn) => { el.textContent = 'Uploading file ' + (i + 1) + ' of ' + list.length + ': ' + it.file.name + (pn > 1 ? ' (part ' + pi + ' of ' + pn + ')' : '') + '…'; }); pend.list = pend.list.filter(x => x !== it); }
+    catch (err) { fails.push(it.file.name + ' (' + err.message + ')'); }
+  }
+  el.style.color = ''; chosen = pend.list.slice(); renderChosen();
+  if (fails.length) { el.textContent = 'Admission saved (reference ' + pend.rid + '), but these files were not uploaded: ' + fails.join('; ') + '. Click "Retry upload", or add them later from the records list (Files).'; return false; }
+  el.textContent = ''; return true;
+}
+function finishSave(msg) { const m = msg || (pend && pend.msg); pend = null; chosen = []; $('#dlg').close(); toast(m); if (me) load(); }
 $('#frm').onsubmit = async e => {
-  e.preventDefault(); showAll = true; const E = vForm(); showErr(E); const ks = Object.keys(E);
+  e.preventDefault(); const b = $('#sub');
+  if (pend) { b.disabled = true; b.textContent = 'Uploading…'; try { if (await sendFiles()) finishSave(); } finally { b.disabled = false; b.textContent = pend ? 'Retry upload' : 'Save admission'; } return; }
+  showAll = true; const E = vForm(); showErr(E); const ks = Object.keys(E);
   if (ks.length) { const el = $('#f_' + ks[0]); if (el) el.focus(); $('#ferr').textContent = 'Please correct the highlighted fields.'; return; }
-  const p = { idem_key: idem }; document.querySelectorAll('#fields [id^=f_]').forEach(el => p[el.id.slice(2)] = el.value);
-  const b = $('#sub'); b.disabled = true; b.textContent = 'Saving…'; $('#ferr').textContent = '';
+  const p = { idem_key: idem }; document.querySelectorAll('#fields [id^=f_]').forEach(el => { if (el.type !== 'file') p[el.id.slice(2)] = el.value; });
+  if (p.pay_plan === EMI) {   // student pays the full fees; the counsellor is credited fees minus the admin-set deduction
+    const tot = Number(p.revenue), ded = emiDed(), net = tot - ded;
+    Object.assign(p, { student_fees: tot, emi_deduction: ded, counsellor_revenue: net, revenue: net, fees_paid: net, payment_status_label: EMI });
+    p.pay_ref = `${EMI} | Student fees ₹${tot}` + (p.pay_ref ? ' | Ref ' + p.pay_ref : '');
+    p.remarks = (emiTag(tot, ded, net) + (p.remarks ? ' ' + p.remarks : '')).slice(0, 500);
+  } else { p.emi_deduction = ''; }
+  b.disabled = true; b.textContent = 'Saving…'; $('#ferr').textContent = '';
   try {
-    const r = await api(me ? 'submit' : 'public_submit', p);
-    idem = null; $('#dlg').close();
-    toast(r.duplicate ? 'Already submitted. Reference ' + r.record_id : 'Admission submitted successfully. Reference ' + r.record_id + (r.payment_status === 'Pending' && Number(p.fees_paid) > 0 ? ' · payment awaiting verification' : '')); if (me) load();
+    const r = await api(me ? 'submit' : 'public_submit', p); idem = null;
+    const msg = r.duplicate ? 'Already submitted. Reference ' + r.record_id : 'Admission submitted successfully. Reference ' + r.record_id + (p.pay_plan === EMI ? ' · No Cost EMI · counsellor revenue ' + inr(p.revenue) : '') + (r.payment_status === 'Pending' && Number(p.fees_paid) > 0 ? ' · payment awaiting verification' : '');
+    if (chosen.length) { pend = { rid: r.record_id, token: r.upload_token, list: chosen.slice(), msg }; if (!(await sendFiles())) return; }
+    finishSave(msg);
   } catch (err) { $('#ferr').textContent = err.message; }   // inputs and the request key are kept, so a retry cannot double-save
-  finally { b.disabled = false; b.textContent = 'Save admission'; }
+  finally { b.disabled = false; b.textContent = pend ? 'Retry upload' : 'Save admission'; }
 };
 
 /* ---- user management (admin) ---- */
@@ -380,7 +603,10 @@ async function usersView() {
   try {
     ulist = await api('users');
     const nm = id => (ulist.find(x => x.user_id === id) || {}).name || '—';
-    $('#body').innerHTML = `<div class="panel"><table><tr><th>ID</th><th>Name</th><th>User ID</th><th>Role</th><th>Manager</th><th>Team leader</th><th>Status</th><th></th></tr>
+    const rc = r => ulist.filter(x => x.role === r).length, act = ulist.filter(x => x.active).length;
+    $('#body').innerHTML = `<div class="kpis">${KC('Total users', ulist.length, 'All roles', 'blue', 'team')}${KC('Active', act, ulist.length ? (act / ulist.length * 100).toFixed(0) + '% of users' : '', 'ok', 'check', ulist.length ? act / ulist.length * 100 : null)}${KC('Deactivated', ulist.length - act, 'Cannot sign in', 'slate', 'x')}
+      ${KC('Managers', rc('manager'), '', 'violet', 'team')}${KC('Team leaders', rc('tl'), '', 'teal', 'team')}${KC('Counsellors', rc('counsellor'), '', 'pri', 'cap')}${KC('Admins', rc('admin'), '', 'pink', 'check')}</div>
+      <div class="panel"><table><tr><th>ID</th><th>Name</th><th>User ID</th><th>Role</th><th>Manager</th><th>Team leader</th><th>Status</th><th></th></tr>
       ${ulist.map(x => `<tr><td>${esc(x.user_id)}</td><td>${esc(x.name)}</td><td>${esc(x.username)}</td><td>${ROLE[x.role] || esc(x.role)}</td><td>${x.manager_id ? esc(nm(x.manager_id)) : '—'}</td><td>${x.tl_id ? esc(nm(x.tl_id)) : '—'}</td>
       <td>${x.active ? 'Active' : 'Deactivated'}</td><td><button class="btn alt" data-e="${esc(x.user_id)}">Edit</button></td></tr>`).join('')}</table></div>`;
     document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => openUser(ulist.find(x => x.user_id === b.dataset.e)));
@@ -431,12 +657,12 @@ $('#pfrm').onsubmit = async e => {
 let pubReady = null;
 function loadPub() {   // one shared request; result also cached locally so the next visit opens instantly
   return pubReady = pubReady || api('public_options').then(d => {
-    opts = d.opts; pubC = d.counsellors; codeReq = d.codeRequired;
+    opts = d.opts; pubC = d.counsellors; codeReq = d.codeRequired; setEmiCfg(d.emi);
     try { localStorage.setItem('pubopts', JSON.stringify(d)); } catch (e) {}
     return d;
   }).catch(e => { pubReady = null; throw e; });
 }
-try { const c = JSON.parse(localStorage.getItem('pubopts') || 'null'); if (c) { opts = c.opts; pubC = c.counsellors; codeReq = c.codeRequired; } } catch (e) {}
+try { const c = JSON.parse(localStorage.getItem('pubopts') || 'null'); if (c) { opts = c.opts; pubC = c.counsellors; codeReq = c.codeRequired; setEmiCfg(c.emi); } } catch (e) {}
 loadPub().catch(() => {});   // warm the backend and fetch fresh lists while the visitor reads the page
 $('#pubbtn').onclick = async () => {
   const m = $('#pmsg'); m.textContent = '';
@@ -450,19 +676,36 @@ $('#pubbtn').onclick = async () => {
   }
 };
 let payRid = '', payKey = null;
+async function changeEmiDed(d, pe) {   // admin only: student fees stay the same, counsellor revenue = student fees − new deduction
+  const cur = pe.ded != null ? pe.ded : emiCfg.deduction, stu = pe.student != null ? pe.student : d.value + cur;
+  const nv = prompt(`Student course fees ${inr(stu)} · current deduction ${inr(cur)} · counsellor revenue ${inr(d.value)}.\n\nNew No Cost EMI deduction for this admission (₹):`, cur); if (nv === null) return;
+  const nd = Number(nv); if (!(nd >= 0) || nd >= stu) { toast('Enter a deduction from 0 up to less than ' + inr(stu) + '.'); return; }
+  if (nd === cur) return; const reason = prompt('Reason for changing the deduction (required)'); if (!reason) return;
+  const net = stu - nd, diff = net - d.received, today = new Date().toISOString().slice(0, 10), pm = ((d.payments || []).find(x => x.status === 'Received' && x.kind !== 'refund') || {}).method || (d.methods || [])[0] || '';
+  const why = `${EMI} deduction ${inr(cur)} → ${inr(nd)} (student fees ${inr(stu)}): ${reason}`, adj = (kind, amt) => api('add_payment', { record_id: payRid, idem_key: key(), amount: amt, received_date: today, kind, status: 'Received', method: pm, reference: `${EMI} | Student fees ₹${stu} | deduction change`, next_date: '', remarks: why });
+  try {
+    if (diff < 0) await adj('refund', -diff);   // revenue goes down: take the difference off what the counsellor is credited
+    await api('update_fees', { record_id: payRid, total_fees: net, reason: why });
+    if (diff > 0) await adj('payment', diff);   // revenue goes up: credit the difference
+    toast('Deduction changed. Counsellor revenue is now ' + inr(net)); openPay(payRid, true); load();
+  } catch (e) { toast(e.message); openPay(payRid, true); }
+}
 async function openPay(id, keepInput) {
   payRid = id; payKey = payKey || key();
   try {
     const d = await api('payments', { record_id: id }), bd2 = d.pay_status === 'Paid' ? 'ok' : d.pay_status === 'Partially Paid' ? 'warn' : 'mute';
+    const pe = emiInfo({ ...d.record, value: d.value, revenue: d.value }, (d.payments || []).map(x => [x.reference, x.remarks].join(' ')).join(' '));
     $('#pytitle').textContent = 'Payments · ' + d.record.app_no; $('#pysub').textContent = d.record.candidate + (d.record.counsellor ? ' · Counsellor ' + d.record.counsellor : '');
-    $('#pysum').innerHTML = `<div><small>Total course fees</small><b>${inr(d.value)}</b></div><div><small>Total received</small><b>${inr(d.received)}</b></div><div><small>Outstanding</small><b style="color:${d.balance > 0 ? 'var(--warn)' : 'var(--ok)'}">${inr(d.balance)}</b></div>
+    $('#pysum').innerHTML = `<div><small>${pe ? 'Course fees credited (after EMI deduction)' : 'Total course fees'}</small><b>${inr(d.value)}</b></div><div><small>Total received</small><b>${inr(d.received)}</b></div><div><small>Outstanding</small><b style="color:${d.balance > 0 ? 'var(--warn)' : 'var(--ok)'}">${inr(d.balance)}</b></div>
       <div><small>Payment status</small><span class="bdg ${bd2}">${d.pay_status}</span>${d.overdue ? ' <span class="bdg bad">Overdue</span>' : ''}</div><div><small>Next due date</small><b style="font-size:15px">${esc(d.next_due) || '—'}</b></div>`
+      + (pe ? `<div class="emibox"><div><small>Payment plan</small><span class="bdg emi">${EMI}</span> <span class="bdg ok">Full payment</span></div><div><small>Student course fees</small><b>${pe.student == null ? '—' : inr(pe.student)}</b></div><div><small>EMI deduction</small><b style="color:var(--bad)">${pe.ded == null ? '—' : '− ' + inr(pe.ded)}</b></div><div><small>Counsellor revenue</small><b style="color:var(--ok)">${inr(d.value)}</b></div></div>` : '')
       + (d.needs_reconciliation ? '<div style="grid-column:1/-1"><span class="bdg info">Needs reconciliation</span> <small style="display:inline;text-transform:none">Old data marks this paid but no payment history exists. Add the real transactions below.</small></div>' : '');
     $('#pyrows').innerHTML = d.payments.length ? d.payments.map(x => `<tr><td>${esc(x.received_date)}</td><td>${x.kind === 'refund' ? 'Refund' : 'Payment'}</td><td class="n">${inr(x.amount)}</td><td>${esc(x.method)}</td><td>${esc(x.reference)}</td>
       <td><span class="bdg ${x.status === 'Received' ? 'ok' : x.status === 'Pending' ? 'warn' : 'mute'}">${x.status === 'Pending' ? 'Pending verification' : x.status}</span></td><td>${esc(x.by)}</td>
       <td>${d.canReverse && x.status === 'Pending' ? `<button class="btn alt sm" data-v="${esc(x.payment_id)}">Verify</button> ` : ''}${d.canCorrect && x.status !== 'Reversed' ? `<button class="btn alt sm" data-c="${esc(x.payment_id)}" data-a="${x.amount}" data-d="${esc(x.received_date)}">Correct</button> ` : ''}${d.canReverse && x.status !== 'Reversed' ? `<button class="btn alt sm" data-r="${esc(x.payment_id)}">Reverse</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No payments recorded yet.</td></tr>';
     $('#py_method').innerHTML = '<option value="">Select</option>' + d.methods.map(m => `<option>${esc(m)}</option>`).join('');
-    $('#pyform').classList.toggle('hide', !d.canAdd); $('#py_fee').classList.toggle('hide', !d.canEditFees);
+    $('#pyform').classList.toggle('hide', !d.canAdd); $('#py_fee').classList.toggle('hide', !d.canEditFees || !!pe); $('#py_emi').classList.toggle('hide', !pe || me.role !== 'admin');
+    $('#py_emi').onclick = () => changeEmiDed(d, pe);
     $('#py_full').onclick = () => { $('#py_amount').value = d.balance; $('#py_amount').focus(); };
     $('#py_fee').onclick = () => { const nv = prompt('New total course fees (₹). Already received: ' + inr(d.received), d.value); if (nv === null) return; const reason = prompt('Reason for changing the fees (required)'); if (!reason) return;
       (async () => { try { await api('update_fees', { record_id: payRid, total_fees: nv, reason }); toast('Course fees updated'); openPay(payRid, true); load(); } catch (e) { toast(e.message); } })(); }; $('#py_kw').classList.toggle('hide', !d.canReverse); $('#py_sw').classList.toggle('hide', !d.canReverse);
@@ -528,7 +771,10 @@ function renderT() {
   const up = tdata.period.upcoming, rows = tdata.employees.filter(e => !tg.role || e.role === tg.role);
   const pc = (a, t) => up || !t ? '—' : (a / t * 100).toFixed(1) + '%';
   const status = e => !e.has ? 'Target Not Assigned' : up ? 'Upcoming' : (e.revenue_target && e.revenue >= e.revenue_target) ? 'Target Achieved' : 'In progress';
-  $('#body').innerHTML = `<div class="panel"><h3>${tg.type === 'weekly' ? 'Week ' : ''}${esc(tdata.period.label)}</h3>
+  const wt = rows.filter(e => e.revenue_target > 0), Tt = wt.reduce((t, e) => t + Number(e.revenue_target), 0), Ta = wt.reduce((t, e) => t + (Number(e.revenue) || 0), 0), hit = wt.filter(e => e.revenue >= e.revenue_target).length, tp = Tt ? Ta / Tt * 100 : null;
+  $('#body').innerHTML = `<div class="kpis">${KC('Employees', rows.length, tg.role ? ROLE[tg.role] + 's' : 'All roles', 'blue', 'team')}${KC('With a revenue target', wt.length, rows.length - wt.length ? (rows.length - wt.length) + ' not assigned' : 'All assigned', wt.length < rows.length ? 'warn' : 'ok', 'target', rows.length ? wt.length / rows.length * 100 : null)}
+    ${KC('Total revenue target', Tt ? inr(Tt) : '—', esc(tdata.period.label), 'pri', 'target')}${KC('Received so far', up ? '—' : inr(Ta), up ? 'Upcoming period' : tp == null ? '' : tp.toFixed(1) + '% of target', 'ok', 'wallet', up ? null : tp)}${KC('Targets achieved', up ? '—' : hit + ' / ' + wt.length, 'Employees at or above target', 'ok', 'check')}</div>
+    <div class="panel"><h3>${tg.type === 'weekly' ? 'Week ' : ''}${esc(tdata.period.label)}</h3>
     ${rows.length ? `<table><tr><th>Employee</th><th>Role</th><th>Manager</th><th>Team leader</th><th class="n">Revenue target (₹)</th><th class="n">Received</th><th class="n">Rev %</th><th class="n">Admission target (optional)</th><th class="n">Admissions</th><th class="n">Adm %</th><th>Status</th></tr>
     ${rows.map(e => `<tr data-u="${esc(e.user_id)}"><td>${esc(e.name)}</td><td>${ROLE[e.role]}</td><td>${esc(e.manager_name) || '—'}</td><td>${esc(e.tl_name) || '—'}</td>
     <td class="n"><input data-f="revenue_target" type="number" min="0" step="1" style="width:130px" value="${e.revenue_target ?? ''}"></td><td class="n">${up ? '—' : inr(e.revenue)}</td><td class="n">${pc(e.revenue, e.revenue_target)}</td>
@@ -655,7 +901,7 @@ function renderB() {
     ${K(isR ? 'Actual revenue achieved' : 'Actual admissions', F(Aall), Aall !== Aw ? 'Includes ' + F(Aall - Aw) + ' from employees without a target' : 'Eligible, authorized scope')}
     ${K('Remaining target', T ? F(Math.max(T - Aw, 0)) : '—', T ? 'Target − actual (assigned employees)' : '')}${K('Achievement', pc == null ? NA : pc.toFixed(1) + '%', 'Total actual ÷ total target')}
     ${K('Revenue above target', T ? F(Math.max(Aw - T, 0)) : '—', '')}${K('Employees with targets', wt.length + ' / ' + E.length, E.length - wt.length ? E.length - wt.length + ' without a target' : 'All assigned')}</div>
-    ${T ? `<div class="panel"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${F(Aw)} of ${F(T)}</b><b>${pc.toFixed(1)}%</b></div><div class="pg"><i class="${pc >= 100 ? 'ok' : ''}" style="width:${Math.min(100, pc)}%"></i>${exp && exp < 1 ? `<u style="left:${exp * 100}%" title="Time elapsed"></u>` : ''}</div><p class="sub">${P.upcoming ? 'Upcoming period' : P.left > 0 ? P.left + ' days left · marker shows time elapsed (' + (exp * 100).toFixed(0) + '%)' : 'Period closed'}</p></div>` : ''}
+    ${T ? `<div class="panel pring">${ringSvg(pc, 'achieved', { size: 96, sw: 9, col: pc >= 100 ? 'var(--ok)' : 'var(--pri2)', track: 'var(--line)' })}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${F(Aw)} of ${F(T)}</b><b>${pc.toFixed(1)}%</b></div><div class="pg"><i class="${pc >= 100 ? 'ok' : ''}" style="width:${Math.min(100, pc)}%"></i>${exp && exp < 1 ? `<u style="left:${exp * 100}%" title="Time elapsed"></u>` : ''}</div><p class="sub">${P.upcoming ? 'Upcoming period' : P.left > 0 ? P.left + ' days left · marker shows time elapsed (' + (exp * 100).toFixed(0) + '%)' : 'Period closed'}</p></div></div>` : ''}
     ${isR ? `<div class="panel"><h3>${bd.trend.kind === 'daily' ? 'Revenue received by day' : 'Monthly revenue: target vs actual, ' + P.start.slice(0, 4)}</h3>${bd.trend.points.some(p => p.actual || p.target != null) ? '<div class="cv"><canvas id="c_bt"></canvas></div>' : '<div class="empty">No revenue or targets in this range.</div>'}</div>` : ''}
     <div class="panel"><div class="top" style="margin-bottom:6px"><h3 style="margin:0">Leaderboard · ranked by ${bs.rank === 'pct' ? 'achievement %' : isR ? 'revenue achieved' : 'admissions'}</h3><select id="brk" aria-label="Ranking metric"><option value="rev">Rank by ${isR ? 'revenue achieved' : 'admissions'}</option><option value="pct">Rank by achievement %</option></select></div>
     ${rank.length ? rank.slice(0, 12).map((r, i) => `<div class="rk${i === 0 && r.a > 0 ? ' first' : ''}"><span class="no">${i + 1}</span><div><b>${esc(r.name)}</b><small>${ROLE[r.role]}${r.manager_name ? ' · ' + esc(r.manager_name) : ''}</small></div>
@@ -667,7 +913,7 @@ function renderB() {
   $('#brk').value = bs.rank; $('#brk').onchange = e => { bs.rank = e.target.value; renderB(); };
   document.querySelectorAll('[data-stm]').forEach(b => b.onclick = e => { e.preventDefault(); openStatement(b.dataset.stm, +bd.period.key.slice(0, 4), +bd.period.key.slice(5, 7)); });
   document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { bs.sort = { k: th.dataset.k, d: S.k === th.dataset.k ? -S.d : -1 }; renderB(); });
-  if (isR && $('#c_bt')) { const pts = bd.trend.points; mk('c_bt', { data: { labels: pts.map(p => p.label), datasets: [{ type: 'bar', label: 'Actual', data: pts.map(p => p.actual), backgroundColor: CL[0], borderRadius: 4 }].concat(bd.trend.kind === 'monthly' ? [{ type: 'line', label: 'Target', data: pts.map(p => p.target), borderColor: CL[3], backgroundColor: CL[3], spanGaps: false, tension: .25 }] : []) },
+  if (isR && $('#c_bt')) { const pts = bd.trend.points; mk('c_bt', { data: { labels: pts.map(p => p.label), datasets: [{ type: 'bar', label: 'Actual', data: pts.map(p => p.actual), backgroundColor: CL[0], borderRadius: 4 }].concat(bd.trend.kind === 'monthly' ? [{ type: 'line', label: 'Target', data: pts.map(p => p.target), borderColor: tgtColor(), backgroundColor: tgtColor(), spanGaps: false, tension: .25 }] : []) },
     options: { scales: { y: { ticks: { callback: v => inr(v) } } }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + inr(c.parsed.y) } } } } }); }
 }
 function renderH() {
@@ -711,7 +957,7 @@ async function policyView() {
       <div class="bar"><label class="fl">Version<select data-ver>${vs.map((v, i) => `<option value="${i}">${v.from ? 'Starts ' + v.from : 'From the beginning'}</option>`).join('')}<option value="new">+ New version</option></select></label>
       <label class="fl">Method<select data-method>${Object.keys(PMETH).map(m => `<option value="${m}">${PMETH[m]}</option>`).join('')}</select></label>
       <label class="fl">Starts<select data-ft><option value="">The very beginning</option><option value="m">From a month I choose</option></select></label><label class="fl">Month<input type="month" data-from value="${pmDef}"></label></div>
-      <table><thead><tr><th>Level</th><th class="n">Minimum collected in a month (₹)</th><th class="n" data-rh>Rate (%)</th><th></th></tr></thead><tbody></tbody></table>
+      <table data-nf><thead><tr><th>Level</th><th class="n">Minimum collected in a month (₹)</th><th class="n" data-rh>Rate (%)</th><th></th></tr></thead><tbody></tbody></table>
       <div class="bar" style="margin-top:12px"><button class="btn alt sm" data-add>Add level</button><label class="fl" style="flex-direction:row;align-items:center;gap:6px">Preview for<input type="month" data-pm value="${pmDef}"></label><button class="btn alt sm" data-prev>Preview impact</button><span style="flex:1"></span><button class="btn alt sm hide" data-rm>Delete this version</button><button class="btn sm" data-save>Save</button></div>
       <div data-out></div></div>`; };
     $('#body').innerHTML = PROLES.map(panel).join('') + `<div class="panel"><h3>Policy change history</h3>${d.history.length ? `<table><thead><tr><th>When</th><th>By</th><th>Change</th></tr></thead><tbody>${d.history.map(x => `<tr><td>${esc(x.ts.replace('T', ' ').slice(0, 16))}</td><td>${esc(x.by)}</td><td style="white-space:normal">${esc(x.detail)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No changes yet.</div>'}</div>`;
@@ -800,6 +1046,102 @@ async function openIncHistory(uid) {
   } catch (e) { toast(e.message); }
 }
 $('#ihclose').onclick = () => $('#ihdlg').close();
+
+/* ---- No Cost EMI settings (admin only) ---- */
+async function emiView() {
+  document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'emi'));
+  if (!me || me.role !== 'admin') return go('overview');
+  $('#main').innerHTML = `<div class="top"><div><h1>No Cost EMI</h1><p class="sub">With No Cost EMI the student pays the full course fees (payment status: No Cost EMI, full payment). The counsellor is credited the fees minus the deduction below. Only admins can change it.</p></div></div><p id="emsg" class="err" role="alert"></p><div id="body"><div class="skel"></div></div>`;
+  await loadEmiCfg(); const c = emiCfg, ex = 130000;
+  $('#body').innerHTML = `<div class="kpis">${KC('Current deduction', inr(c.deduction), 'Taken off counsellor revenue per EMI admission', 'violet', 'card')}${KC('No Cost EMI option', c.enabled ? 'On' : 'Off', c.enabled ? 'Counsellors can choose it' : 'Hidden in the admission form', c.enabled ? 'ok' : 'slate', 'check')}
+    ${KC('Example', inr(ex) + ' → ' + inr(Math.max(ex - c.deduction, 0)), 'Student fees → counsellor revenue', 'teal', 'rupee')}${KC('Last changed', c.updated ? esc(String(c.updated).replace('T', ' ').slice(0, 16)) : '—', c.by ? 'by ' + esc(c.by) : 'Default amount', 'slate', 'cal')}</div>
+    ${c.server ? '' : `<div class="panel"><span class="bdg warn">Server update needed</span> The live server does not have the No Cost EMI settings yet, so the form uses the default of ${inr(c.deduction)} and this page cannot save. Add <b>NoCostEMI.gs</b> to the Apps Script project, then Deploy › Manage deployments › Edit › New version › Deploy.${c.err ? ` <span class="sub">(${esc(c.err)})</span>` : ''}</div>`}
+    <div class="cg"><div class="panel"><h3>Change the deduction</h3><form id="emf" class="fg" novalidate>
+      <label><span class="req">Deduction per EMI admission (₹)</span><input id="em_d" type="number" min="0" step="1" value="${c.deduction}"></label>
+      <label><span>No Cost EMI option</span><select id="em_on"><option value="true">On</option><option value="false">Off</option></select></label>
+      <label class="full"><span class="req">Reason for the change</span><input id="em_r" maxlength="200" placeholder="e.g. Finance partner fee revised"></label>
+      <p class="sub full" style="grid-column:1/-1;margin:0">Applies to admissions saved after you change it. Admissions already saved keep their deduction; to change one, open Admission records › Payments on that admission › Change No Cost EMI deduction.</p>
+      <div class="acts full" style="grid-column:1/-1;margin:0"><button class="btn" id="em_s" ${c.server ? '' : 'disabled'}>Save</button></div></form></div>
+    <div class="panel"><h3>Try it</h3><label class="fl">Student course fees (₹)<input id="em_t" type="number" min="0" step="1" value="${ex}"></label><div class="calc" id="em_c" style="margin-top:12px"></div></div></div>
+    <div class="panel"><h3>Change history</h3>${(c.history || []).length ? `<table><thead><tr><th>When</th><th>By</th><th class="n">From</th><th class="n">To</th><th>Option</th><th>Reason</th></tr></thead><tbody>${c.history.map(h => `<tr><td>${esc(String(h.ts || '').replace('T', ' ').slice(0, 16))}</td><td>${esc(h.by)}</td><td class="n">${inr(h.old)}</td><td class="n">${inr(h.value)}</td><td>${h.enabled === false ? 'Off' : 'On'}</td><td style="white-space:normal">${esc(h.reason)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No changes yet.</div>'}</div>`;
+  $('#em_on').value = String(c.enabled);
+  const tr = () => { const t = Number($('#em_t').value) || 0, dd = Number($('#em_d').value) || 0; $('#em_c').innerHTML = `<div><small>Student pays</small><b>${inr(t)}</b></div><div><small>Deduction</small><b style="color:var(--bad)">− ${inr(dd)}</b></div><div><small>Counsellor revenue</small><b style="color:var(--ok)">${inr(Math.max(t - dd, 0))}</b></div><div><small>Status</small><span class="bdg emi">${EMI}</span></div>`; };
+  $('#em_t').oninput = tr; $('#em_d').oninput = tr; tr();
+  $('#emf').onsubmit = async e => { e.preventDefault(); const v = Number($('#em_d').value); $('#emsg').textContent = '';
+    if ($('#em_d').value === '' || !(v >= 0)) { $('#emsg').textContent = 'Enter a deduction of 0 or more.'; return; } if (!$('#em_r').value.trim()) { $('#emsg').textContent = 'Enter a reason for the change.'; return; }
+    const b = $('#em_s'); b.disabled = true;
+    try { await api('save_emi_settings', { deduction: v, enabled: $('#em_on').value === 'true', reason: $('#em_r').value.trim() }); toast('No Cost EMI deduction saved: ' + inr(v)); emiView(); }
+    catch (err) { $('#emsg').textContent = /Unknown action/.test(err.message) ? 'The server does not have the No Cost EMI update yet. Add NoCostEMI.gs and redeploy as a new version.' : err.message; b.disabled = false; } };
+}
+
+/* ---- proof files: per-admission window and admin file manager ---- */
+let flRid = '', flApp = '', flSel = [];
+async function downloadProof(id) {
+  try { const d = await api('get_proof', { file_id: id }), bin = atob(d.data), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([arr], { type: d.type })); a.download = d.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { toast(e.message); }
+}
+async function openFiles(rid, app) {
+  flRid = rid; flApp = app || flApp; flSel = [];
+  try {
+    const d = await api('list_proofs', { record_id: rid });
+    $('#flt').textContent = 'Proof files · ' + flApp; $('#fls').textContent = d.files.length + ' of ' + d.max_files + ' files · any format, up to 10 MB each'; $('#fl_err').textContent = ''; renderFlSel();
+    $('#flrows').innerHTML = d.files.length ? d.files.map(x => `<tr><td>${esc(x.name)}</td><td class="n">${fsz(x.size)}</td><td>${esc(x.uploaded_at.replace('T', ' ').slice(0, 16))}</td><td>${esc(x.by)}</td><td><button class="btn alt sm" data-dl="${esc(x.file_id)}">Download</button>${d.canDelete ? ` <button class="btn alt sm" data-dx="${esc(x.file_id)}">Delete</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No files yet.</td></tr>';
+    document.querySelectorAll('#flrows [data-dl]').forEach(b => b.onclick = () => downloadProof(b.dataset.dl));
+    document.querySelectorAll('#flrows [data-dx]').forEach(b => b.onclick = () => { const reason = prompt('Reason for deleting this file (required)'); if (!reason) return; api('delete_proof', { file_id: b.dataset.dx, reason }).then(() => { toast('File deleted'); openFiles(flRid); load(); }).catch(e => toast(e.message)); });
+    if (!$('#fldlg').open) $('#fldlg').showModal();
+  } catch (e) { toast(e.message); }
+}
+function renderFlSel() { $('#fl_sel').innerHTML = flSel.map((c, i) => `<li><span>${esc(c.file.name)} · ${fsz(c.file.size)}${c.file.size > MAXB ? ' <b style="color:var(--bad)">too large</b>' : ''}</span><button type="button" class="btn alt sm" data-fr="${i}">Remove</button></li>`).join(''); document.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => { flSel.splice(+b.dataset.fr, 1); renderFlSel(); }); }
+$('#fl_in').onchange = () => { [...$('#fl_in').files].forEach(f => flSel.push({ file: f, key: key() })); $('#fl_in').value = ''; renderFlSel(); };
+$('#fl_close').onclick = () => $('#fldlg').close();
+$('#fl_up').onclick = async () => {
+  const big = flSel.filter(c => c.file.size > MAXB || c.file.size === 0); if (!flSel.length) { $('#fl_err').textContent = 'Choose at least one file.'; return; }
+  if (big.length) { $('#fl_err').textContent = 'Remove files that are empty or over 10 MB: ' + big.map(c => c.file.name).join(', '); return; }
+  const b = $('#fl_up'); b.disabled = true; $('#fl_err').textContent = ''; const fails = [];
+  for (const it of flSel.slice()) { try { $('#fl_err').style.color = 'var(--mute)'; $('#fl_err').textContent = 'Uploading ' + it.file.name + '…';
+    await uploadFile(it, { record_id: flRid }, false, (pi, pn) => { $('#fl_err').textContent = 'Uploading ' + it.file.name + (pn > 1 ? ' (part ' + pi + ' of ' + pn + ')' : '') + '…'; }); flSel = flSel.filter(x => x !== it); } catch (e) { fails.push(it.file.name + ' (' + e.message + ')'); } }
+  b.disabled = false; $('#fl_err').style.color = ''; const left = flSel.slice();
+  await openFiles(flRid); flSel = left; renderFlSel(); load();
+  if (fails.length) $('#fl_err').textContent = 'Not uploaded: ' + fails.join('; '); else toast('Files uploaded');
+};
+const fv2 = { status: 'Active', month: '', before: '', q: '', page: 1 };
+function filesView() {
+  document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'files'));
+  $('#main').innerHTML = `<div class="top"><div><h1>Admission files</h1><p class="sub">Every proof file with the admission it belongs to. Files sit in one private Drive folder; deleting moves them to the Drive bin (kept 30 days) and keeps the record here.</p></div></div>
+    <div class="bar"><select id="fv_s"><option value="Active">Active files</option><option value="Deleted">Deleted files</option><option value="">All</option></select><label class="fl">Uploaded in<input type="month" id="fv_m"></label><label class="fl">Uploaded before<input type="date" id="fv_b"></label><input id="fv_q" placeholder="Application no., candidate, file name"><button class="btn alt" id="fv_pb">Delete files uploaded before…</button><button class="btn alt" id="fv_chk">Check file upload</button></div>
+    <p id="fvmsg" class="err" role="alert"></p><div id="fvchk"></div><div id="body"></div>`;
+  $('#fv_s').value = fv2.status; $('#fv_m').value = fv2.month; $('#fv_b').value = fv2.before; $('#fv_q').value = fv2.q;
+  ['fv_s', 'fv_m', 'fv_b'].forEach(i => $('#' + i).onchange = () => { fv2.status = $('#fv_s').value; fv2.month = $('#fv_m').value; fv2.before = $('#fv_b').value; fv2.page = 1; loadFiles(); });
+  let t; $('#fv_q').oninput = e => { fv2.q = e.target.value; clearTimeout(t); t = setTimeout(() => { fv2.page = 1; loadFiles(); }, 350); };
+  $('#fv_chk').onclick = async () => {
+    const box = $('#fvchk'); box.innerHTML = '<div class="panel">Checking…</div>';
+    try { const d = await api('proof_check'); box.innerHTML = `<div class="panel"><h3>File upload check · ${d.ok ? '<span class="bdg ok">Everything works</span>' : '<span class="bdg bad">Problem found</span>'}</h3><table><thead><tr><th>Step</th><th>Result</th><th>Detail</th></tr></thead><tbody>${d.steps.map(s => `<tr><td>${esc(s.step)}</td><td><span class="bdg ${s.ok ? 'ok' : 'bad'}">${s.ok ? 'OK' : 'Failed'}</span></td><td style="white-space:normal">${esc(s.detail)}</td></tr>`).join('')}</tbody></table></div>`; }
+    catch (e) { box.innerHTML = `<div class="panel err">${esc(/Unknown action/.test(e.message) ? 'The server is on an older version. Redeploy Apps Script as a New version.' : e.message)}</div>`; }
+  };
+  $('#fv_pb').onclick = async () => {
+    const dt = prompt('Delete every active file uploaded BEFORE this date (YYYY-MM-DD)', fv2.before || ''); if (!dt) return;
+    try { const c = await api('purge_proofs', { before: dt, dry_run: true }); if (!c.count) { toast('No active files were uploaded before ' + dt); return; }
+      if (!confirm(c.count + ' file(s), ' + fsz(c.bytes) + ', uploaded before ' + dt + ' will be deleted. Continue?')) return; const reason = prompt('Reason (required)'); if (!reason) return;
+      const r = await api('purge_proofs', { before: dt, reason }); toast(r.deleted + ' deleted' + (r.remaining ? ', ' + r.remaining + ' more remain: run it again' : '')); loadFiles(); } catch (e) { $('#fvmsg').textContent = e.message; }
+  };
+  loadFiles();
+}
+async function loadFiles() {
+  $('#fvmsg').textContent = ''; $('#body').innerHTML = '<div class="skel"></div>';
+  try {
+    const d = await api('proof_admin', { status: fv2.status, month: fv2.month, before: fv2.before, q: fv2.q, page: fv2.page });
+    $('#body').innerHTML = `<div class="kpis"><div class="kpi acc"><span>Files</span><b>${d.total}</b><p>matching the filters</p></div><div class="kpi acc"><span>Total size</span><b>${fsz(d.bytes)}</b><p>matching the filters</p></div></div>
+      <div class="panel">${d.rows.length ? `<table><thead><tr><th></th><th>Application</th><th>Candidate</th><th>Counsellor</th><th>File</th><th class="n">Size</th><th>Uploaded</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>
+      ${d.rows.map(x => `<tr><td>${x.status === 'Active' ? `<input type="checkbox" data-fs="${esc(x.file_id)}" aria-label="Select ${esc(x.name)}">` : ''}</td><td>${esc(x.application_no)}</td><td>${esc(x.candidate)}</td><td>${esc(x.counsellor)}</td><td>${esc(x.name)}</td><td class="n">${fsz(x.size)}</td><td>${esc(x.uploaded_at.replace('T', ' ').slice(0, 16))}</td><td>${esc(x.by)}</td>
+        <td><span class="bdg ${x.status === 'Active' ? 'ok' : 'mute'}" title="${esc(x.delete_reason || '')}">${x.status}${x.status === 'Deleted' ? ' ' + esc(x.deleted_at.slice(0, 10)) : ''}</span></td>
+        <td>${x.status === 'Active' ? `<button class="btn alt sm" data-fd="${esc(x.file_id)}">Download</button> <a class="btn alt sm" style="text-decoration:none" href="${esc(x.drive_url)}" target="_blank" rel="noopener">Drive</a>` : ''}</td></tr>`).join('')}</tbody></table>
+      <div class="acts" style="align-items:center"><span style="margin-right:auto;color:var(--mute)">Page ${d.page} of ${d.pages}</span><button class="btn alt" id="fv_del">Delete selected</button><button class="btn alt" id="fv_pv" ${d.page <= 1 ? 'disabled' : ''}>Previous</button><button class="btn alt" id="fv_nx" ${d.page >= d.pages ? 'disabled' : ''}>Next</button></div>` : '<div class="empty">No files match these filters.</div>'}</div>`;
+    document.querySelectorAll('[data-fd]').forEach(b => b.onclick = () => downloadProof(b.dataset.fd));
+    if ($('#fv_pv')) { $('#fv_pv').onclick = () => { fv2.page--; loadFiles(); }; $('#fv_nx').onclick = () => { fv2.page++; loadFiles(); };
+      $('#fv_del').onclick = async () => { const ids = [...document.querySelectorAll('[data-fs]:checked')].map(c => c.dataset.fs); if (!ids.length) { $('#fvmsg').textContent = 'Select the files to delete.'; return; }
+        const reason = prompt('Reason for deleting ' + ids.length + ' file(s) (required)'); if (!reason) return; let n = 0; try { for (const id of ids) { await api('delete_proof', { file_id: id, reason }); n++; } toast(n + ' deleted'); loadFiles(); } catch (e) { $('#fvmsg').textContent = e.message + (n ? ' (' + n + ' deleted before the error)' : ''); } }; }
+  } catch (e) { $('#body').innerHTML = ''; $('#fvmsg').innerHTML = esc(e.message) + ' <button class="btn alt sm" id="fvretry">Retry</button>'; $('#fvretry').onclick = loadFiles; }
+}
 </script>
 </body>
 </html>
