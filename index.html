@@ -86,6 +86,7 @@ tr.tfhide{display:none}
 .emibox{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:linear-gradient(135deg,#7c3aed12,#ea580c10);border:1px solid #7c3aed40;border-radius:12px;padding:12px}
 .emibox small{display:block;color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}.emibox b{font-size:18px}
 .mini{display:block;font-size:11.5px;color:var(--mute)}
+.dfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:12px}.dfg select,.dfg input{width:100%}#dfbox .chips{margin-top:-6px}
 input[readonly]{background:var(--sf2);cursor:not-allowed}
 </style>
 </head>
@@ -122,7 +123,7 @@ input[readonly]{background:var(--sf2);cursor:not-allowed}
   <p class="err" id="ferr"></p>
   <div class="acts"><button type="button" class="btn alt" id="clr">Clear</button><button type="button" class="btn alt" id="cancel">Cancel</button><button class="btn" id="sub">Save admission</button></div>
 </form></dialog>
-<dialog id="pydlg"><div style="padding:20px"><h1 id="pytitle"></h1><p class="sub" id="pysub"></p><div class="ps" id="pysum"></div><div class="bar"><button class="btn alt sm hide" id="py_fee">Edit course fees</button><button class="btn alt sm hide" id="py_emi">Change No Cost EMI deduction</button></div>
+<dialog id="pydlg"><div style="padding:20px"><h1 id="pytitle"></h1><p class="sub" id="pysub"></p><div class="ps" id="pysum"></div><div class="bar"><button class="btn alt sm hide" id="py_fee">Edit course fees</button><button class="btn sm hide" id="py_edit">Edit admission details</button><button class="btn alt sm hide" id="py_emi">Change No Cost EMI deduction</button></div>
   <div style="overflow-x:auto"><table><tr><th>Received on</th><th>Type</th><th class="n">Amount</th><th>Method</th><th>Reference</th><th>Status</th><th>Recorded by</th><th></th></tr><tbody id="pyrows"></tbody></table></div>
   <h3 style="margin:16px 0 8px">Add payment</h3>
   <form id="pyform" class="fg" novalidate>
@@ -171,6 +172,23 @@ input[readonly]{background:var(--sf2);cursor:not-allowed}
   </div>
   <p class="err" id="uerr"></p>
   <div class="acts"><button type="button" class="btn alt" id="ucancel">Cancel</button><button class="btn" id="usub">Save user</button></div>
+</form></dialog>
+<dialog id="edlg"><form id="efrm" novalidate>
+  <h1 style="margin-bottom:4px">Edit admission</h1><p class="sub" id="esub" style="margin:0 0 14px"></p>
+  <div class="fg" id="efields"></div><p class="err" id="eerr" style="white-space:pre-wrap"></p>
+  <div class="acts"><button type="button" class="btn alt" id="ecancel">Cancel</button><button class="btn" id="esave">Save changes</button></div>
+</form></dialog>
+<dialog id="epdlg"><form id="epfrm" novalidate>
+  <h1 style="margin-bottom:4px">Edit payment</h1><p class="sub" id="epsub" style="margin:0 0 14px"></p>
+  <div class="fg">
+    <label><span class="req">Amount (₹)</span><input id="ep_amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label><span class="req">Actual payment date</span><input id="ep_date" type="date"></label>
+    <label><span>Payment method</span><select id="ep_method"></select></label>
+    <label><span>Transaction reference</span><input id="ep_ref" maxlength="200"></label>
+    <label class="full"><span>Remarks</span><input id="ep_rem" maxlength="300"></label>
+    <label class="full"><span class="req">Reason for the change</span><input id="ep_reason" maxlength="200"></label>
+  </div><p class="err" id="eperr" style="white-space:pre-wrap"></p>
+  <div class="acts"><button type="button" class="btn alt" id="epcancel">Cancel</button><button class="btn" id="epsave">Save payment</button></div>
 </form></dialog>
 <div id="toast" class="hide" role="status"></div>
 
@@ -373,6 +391,7 @@ function go(v) {
   ['yr', 'mo', 'st'].forEach(i => $('#' + i) && ($('#' + i).onchange = () => { rp = 1; load(); }));
   $('#rf').onclick = load;
   if (v === 'records') buildRecFilters();
+  if (v === 'overview') buildDashFilters();
   if ($('#q')) { let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(() => { rp = 1; load(); }, 350); }; }
   load();
 }
@@ -391,6 +410,7 @@ function mk(id, cfg) {
 }
 const chartBox = (t, id, has, msg) => `<div class="panel"><h3>${t}</h3>${has ? `<div class="cv"><canvas id="${id}"></canvas></div>` : `<div class="empty">${msg}</div>`}</div>`;
 async function overview() {
+  if (dfOn()) return overviewFiltered();
   const y = +$('#yr').value, m = $('#mo').value, d = await api('dashboard', { year: y, month: m ? +m : null }), k = d.kpi;
   const per = (m ? MN[m - 1] + ' ' : '') + y, hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   const fees = k.revenue + k.outstanding, colR = fees > 0 ? k.revenue / fees * 100 : null, pays = k.paidCount + k.partialCount + k.noPaymentCount, sh = n => pays ? n / pays * 100 : null;
@@ -430,7 +450,8 @@ async function overview() {
     ${d.agents.map(a => `<tr><td>${esc(a.name)}</td><td class="n">${a.completed}</td><td class="n">${a.cancelled}</td><td class="n">${inr(a.revenue)}</td><td class="n">${a.target == null ? '—' : inr(a.target)}</td><td class="n">${a.ach == null ? '—' : a.ach.toFixed(1) + '%'}</td>${d.canInc ? `<td class="n">${a.rate == null ? '—' : a.rate + '%'}</td><td class="n">${inr(a.incentive)}</td>` : ''}${d.canInc && m ? `<td><button class="btn alt sm" data-stm="${esc(a.id)}">Statement</button></td>` : ''}</tr>`).join('')}</table></div>`;
   const tbl = (t, rows) => `<div class="panel"><h3>${t}</h3>${rows.length ? `<table><tr><th>Name</th><th class="n">Admissions</th><th class="n">Admission value</th></tr>${rows.map(r2 => `<tr><td>${esc(r2.name)}</td><td class="n">${r2.count}</td><td class="n">${inr(r2.revenue)}</td></tr>`).join('')}</table>` : '<div class="empty">No completed admissions in this period.</div>'}</div>`;
   out += `<div class="two">${tbl('By lead source', d.sources)}${tbl('By university', d.universities)}</div>`;
-  $('#body').innerHTML = out;
+  out += '<div id="pipe"></div>';
+  $('#body').innerHTML = out; loadPipe();
   document.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { $('#mo').value = c.dataset.m; load(); });
   document.querySelectorAll('[data-stm]').forEach(b => b.onclick = e => { e.preventDefault(); openStatement(b.dataset.stm, y, +m); });
   mk('c_rev', { data: { labels: MN, datasets: [{ type: 'bar', label: 'Revenue received', data: d.months.map(x => x.revenue), backgroundColor: CL[0], borderRadius: 4 }, { type: 'line', label: 'Target', data: d.months.map(x => x.target), borderColor: tgtColor(), backgroundColor: tgtColor(), spanGaps: false, tension: .25 }] },
@@ -438,6 +459,113 @@ async function overview() {
   mk('c_col', { type: 'doughnut', data: { labels: ['Received (net)', 'Refunded', 'Outstanding'], datasets: [{ data: [k.revenue, k.refunds, k.outstanding], backgroundColor: [CL[2], CL[5], CL[3]], borderWidth: 0 }] }, options: { cutout: '62%', plugins: { tooltip: { callbacks: { label: c => c.label + ': ' + inr(c.parsed) } } } } });
   mk('c_st', { type: 'doughnut', data: { labels: d.statuses.map(x => x.name), datasets: [{ data: d.statuses.map(x => x.count), backgroundColor: CL, borderWidth: 0 }] }, options: { cutout: '62%' } });
   mk('c_tm', { type: 'bar', data: { labels: d.teams.map(x => x.name), datasets: [{ label: 'Revenue', data: d.teams.map(x => x.revenue), backgroundColor: CL[1], borderRadius: 4 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => inr(c.parsed.x) } } }, scales: { x: { ticks: { callback: v => inr(v) } } } } });
+}
+
+/* ---- dashboard filters: every admission-form field, plus a course-wise pipeline ---- */
+const df0 = { q: '', process: '', campus: '', course: '', status: '', source: '', university: '', method: '', plan: '', pay_status: '', counsellor_id: '', manager_id: '', tl_id: '', date_from: '', date_to: '', fee_min: '', fee_max: '', overdue: '' };
+let df = { ...df0 }, dfOpen = false;
+const DFL = { q: 'Search', process: 'Process', campus: 'Campus', course: 'Course', status: 'Admission status', source: 'Lead source', university: 'University', method: 'Payment method', plan: 'Payment plan', pay_status: 'Payment status', counsellor_id: 'Counsellor', manager_id: 'Manager', tl_id: 'Team leader', date_from: 'Admission from', date_to: 'Admission to', fee_min: 'Fees from', fee_max: 'Fees to', overdue: 'Overdue' };
+const dfOn = () => Object.keys(df).some(k => df[k] !== '');
+const SERVER_F = ['q', 'status', 'pay_status', 'method', 'university', 'course', 'counsellor_id', 'manager_id', 'tl_id', 'date_from', 'date_to', 'process', 'campus', 'source', 'plan'];
+const ROW_F = { process: 'process', campus: 'campus', source: 'source', course: 'course', university: 'university', status: 'status', pay_status: 'pay_status' };   // checked again on the page when the server sends these fields
+function dfName(k, v) {
+  if (k === 'counsellor_id') return (counsellors.find(c => c.id === v) || {}).name || v;
+  if (k === 'manager_id') return (people.managers.find(c => c.id === v) || {}).name || v;
+  if (k === 'tl_id') return (people.tls.find(c => c.id === v) || {}).name || v;
+  if (k === 'fee_min' || k === 'fee_max') return inr(v); if (k === 'overdue') return 'Yes'; return v;
+}
+function buildDashFilters() {
+  const old = $('#dfbox'); if (old) old.remove();
+  const o = a => (a || []).map(x => ({ v: x, t: x })), r = me.role;
+  const sel = (k, list) => `<label class="fl">${DFL[k]}<select data-df="${k}"><option value="">All</option>${list.map(x => `<option value="${esc(x.v)}"${x.v === df[k] ? ' selected' : ''}>${esc(x.t)}</option>`).join('')}</select></label>`;
+  const inp = (k, t, ph) => `<label class="fl">${DFL[k]}<input data-df="${k}" type="${t}" value="${esc(df[k])}"${ph ? ` placeholder="${ph}"` : ''}${t === 'number' ? ' min="0" step="1"' : ''}></label>`;
+  const act = Object.keys(df).filter(k => df[k] !== '');
+  $('#body').insertAdjacentHTML('beforebegin', `<div id="dfbox"><details class="panel" ${dfOpen || act.length ? 'open' : ''}><summary>Dashboard filters ${act.length ? `<span class="bdg info">${act.length} active</span>` : '<span class="sub" style="display:inline">· course, university, counsellor, manager, team leader, status, source, payment and more</span>'}</summary>
+    <div class="dfg">${inp('q', 'search', 'Application no., name, phone')}${sel('course', o(opts.course))}${sel('university', o(opts.university))}${sel('campus', o(opts.campus))}${sel('process', o(opts.process))}${sel('source', o(opts.source))}${sel('status', o(opts.status))}
+      ${r === 'counsellor' ? '' : sel('counsellor_id', counsellors.map(c => ({ v: c.id, t: c.name })))}${r === 'admin' ? sel('manager_id', people.managers.map(c => ({ v: c.id, t: c.name }))) : ''}${r === 'admin' || r === 'manager' ? sel('tl_id', people.tls.map(c => ({ v: c.id, t: c.name }))) : ''}
+      ${sel('plan', o(['Regular', EMI]))}${sel('pay_status', o(['Paid', 'Partially Paid', 'Pending']))}${sel('method', o(opts.method))}${sel('overdue', [{ v: '1', t: 'Overdue only' }])}
+      ${inp('date_from', 'date')}${inp('date_to', 'date')}${inp('fee_min', 'number', '₹')}${inp('fee_max', 'number', '₹')}</div>
+    <div class="bar" style="margin:12px 0 0"><button class="btn alt sm" id="df_clear">Clear all filters</button><span class="sub">Year and month above still apply. With any filter set, every card and chart below is worked out from the matching admissions.</span></div></details>
+    ${act.length ? `<div class="chips">${act.map(k => `<button class="btn alt sm" data-dfx="${k}" title="Remove this filter">${DFL[k]}: <b>${esc(dfName(k, df[k]))}</b> ✕</button>`).join('')}</div>` : ''}</div>`);
+  const box = $('#dfbox'); let t;
+  box.querySelector('details').addEventListener('toggle', e => { dfOpen = e.target.open; });
+  box.addEventListener('change', e => { const k = e.target.dataset.df; if (!k) return; df[k] = e.target.value.trim(); buildDashFilters(); load(); });
+  box.addEventListener('input', e => { if (e.target.dataset.df !== 'q') return; clearTimeout(t); t = setTimeout(() => { df.q = e.target.value.trim(); load(); const c = box.querySelector('.chips'); if (!c && df.q || c && !dfOn()) { buildDashFilters(); const q = $('[data-df=q]'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 450); });
+  box.querySelectorAll('[data-dfx]').forEach(b => b.onclick = () => { df[b.dataset.dfx] = ''; buildDashFilters(); load(); });
+  $('#df_clear').onclick = () => { df = { ...df0 }; buildDashFilters(); load(); };
+}
+const recCache = new Map();
+async function fetchAllRecords(prm, onProg) {   // every page of admission records that match, a few pages at a time
+  const ck = JSON.stringify(prm), hit = recCache.get(ck); if (hit && Date.now() - hit.t < 60000) return hit.d;
+  const first = await api('records', { ...prm, page: 1 }); let rows = first.rows.slice(); const pages = Math.min(first.pages || 1, 80);
+  for (let p = 2; p <= pages; p += 4) { if (onProg) onProg(p, pages);
+    const batch = await Promise.all([p, p + 1, p + 2, p + 3].filter(x => x <= pages).map(x => api('records', { ...prm, page: x }))); batch.forEach(b => rows = rows.concat(b.rows)); }
+  rows.forEach(r => { r._emi = emiInfo(r); });
+  const d = { rows, total: first.total, capped: (first.pages || 1) > 80 }; recCache.set(ck, { t: Date.now(), d }); return d;
+}
+function dfPrm() {
+  const y = $('#yr').value, m = $('#mo').value, p = { year: y ? +y : null, month: m || null };
+  SERVER_F.forEach(k => { if (df[k] !== '') p[k] = df[k]; }); if (df.overdue) p.overdue = true; if (df.fee_min) p.fees_min = df.fee_min; if (df.fee_max) p.fees_max = df.fee_max; return p;
+}
+const stuOf = r => r._emi && r._emi.student != null ? r._emi.student : Number(r.revenue) || 0;
+function dfLocal(rows) {   // filters the server may not apply, checked again here
+  const miss = [];
+  ['process', 'campus', 'source'].forEach(k => { if (df[k] && rows.length && !rows.some(r => r[ROW_F[k]] != null)) miss.push(DFL[k]); });
+  const cn = df.counsellor_id ? dfName('counsellor_id', df.counsellor_id) : '';
+  const out = rows.filter(r => (!df.plan || (df.plan === EMI ? !!r._emi : !r._emi)) && (!df.fee_min || stuOf(r) >= Number(df.fee_min)) && (!df.fee_max || stuOf(r) <= Number(df.fee_max))
+    && (!df.overdue || r.overdue) && (!cn || r.counsellor == null || r.counsellor === cn) && Object.keys(ROW_F).every(k => !df[k] || r[ROW_F[k]] == null || String(r[ROW_F[k]]) === df[k]));
+  return { rows: out, miss };
+}
+const stCat = s => /cancel|reject|drop|withdraw|refund/i.test(s) ? 'Cancelled' : /complet|confirm|enrol|admit|done|success|eligible/i.test(s) ? 'Completed' : 'Pending';
+function pipeHtml(rows, title) {
+  const g = {}; rows.forEach(r => { const c = r.course || '—', x = g[c] = g[c] || { course: c, n: 0, Pending: 0, Completed: 0, Cancelled: 0, fees: 0, rev: 0, rec: 0, bal: 0, emi: 0 }; x.n++; x[stCat(r.status)]++; x.fees += stuOf(r); x.rev += +r.revenue || 0; x.rec += +r.received || 0; x.bal += +r.balance || 0; if (r._emi) x.emi++; });
+  const L = Object.values(g).sort((a, b) => b.n - a.n); pipeL = L; if (!L.length) return `<div class="panel"><h3>${title}</h3><div class="empty">No admissions match.</div></div>`;
+  return `<div class="panel"><div class="top" style="margin-bottom:8px"><h3 style="margin:0">${title}</h3><span class="sub">Click a course to filter the whole dashboard by it</span></div><div class="cv" style="height:${Math.max(160, L.length * 34 + 60)}px"><canvas id="c_pipe"></canvas></div>
+    <table style="margin-top:12px"><thead><tr><th>Course</th><th class="n">Admissions</th><th class="n">Pending</th><th class="n">Completed</th><th class="n">Cancelled</th><th class="n">Conversion</th><th class="n">Course fees</th><th class="n">Revenue</th><th class="n">Received</th><th class="n">Outstanding</th><th class="n">No Cost EMI</th></tr></thead><tbody>
+    ${L.map(x => `<tr data-pc="${esc(x.course)}" style="cursor:pointer"><td><b>${esc(x.course)}</b></td><td class="n">${x.n}</td><td class="n">${x.Pending}</td><td class="n">${x.Completed}</td><td class="n">${x.Cancelled}</td><td class="n">${(x.Completed / x.n * 100).toFixed(0)}%</td><td class="n">${inr(x.fees)}</td><td class="n">${inr(x.rev)}</td><td class="n">${inr(x.rec)}</td><td class="n">${inr(x.bal)}</td><td class="n">${x.emi}</td></tr>`).join('')}</tbody></table></div>`
+; 
+}
+let pipeL = [];
+function drawPipe() {
+  const L = pipeL; if (!$('#c_pipe') || !L.length) return;
+  mk('c_pipe', { type: 'bar', data: { labels: L.map(x => x.course), datasets: [['Pending', CL[3]], ['Completed', CL[2]], ['Cancelled', CL[5]]].map(([k, c]) => ({ label: k, data: L.map(x => x[k]), backgroundColor: c, borderRadius: 3 })) },
+    options: { indexAxis: 'y', scales: { x: { stacked: true, ticks: { precision: 0 } }, y: { stacked: true } } } });
+  document.querySelectorAll('[data-pc]').forEach(tr => tr.onclick = () => { df.course = tr.dataset.pc === '—' ? '' : tr.dataset.pc; buildDashFilters(); load(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+async function loadPipe() {
+  const box = $('#pipe'); if (!box) return; box.innerHTML = '<div class="panel"><h3>Course-wise pipeline</h3><div class="skel"></div></div>';
+  try { const d = await fetchAllRecords(dfPrm()); if (!$('#pipe')) return; $('#pipe').innerHTML = pipeHtml(d.rows, 'Course-wise pipeline'); drawPipe(); }
+  catch (e) { if ($('#pipe')) $('#pipe').innerHTML = `<div class="panel"><h3>Course-wise pipeline</h3><div class="err">${esc(e.message)}</div></div>`; }
+}
+async function overviewFiltered() {
+  const y = $('#yr').value, m = $('#mo').value, per = (m ? MN[m - 1] + ' ' : '') + y;
+  const all = await fetchAllRecords(dfPrm()), { rows, miss } = dfLocal(all.rows);
+  const sum = (l, f) => l.reduce((t, r) => t + (Number(f(r)) || 0), 0), n = rows.length;
+  const cat = c => rows.filter(r => stCat(r.status) === c), comp = cat('Completed'), canc = cat('Cancelled'), pend = cat('Pending');
+  const fees = sum(rows, r => r.revenue), stuT = sum(rows, stuOf), rec = sum(rows, r => r.received), bal = sum(rows, r => r.balance), od = rows.filter(r => r.overdue && r.balance > 0), odAmt = sum(od, r => r.balance);
+  const pc = s => rows.filter(r => r.pay_status === s).length, em = rows.filter(r => r._emi), colR = fees ? rec / fees * 100 : null;
+  const chips = Object.keys(df).filter(k => df[k] !== '').map(k => DFL[k] + ': ' + dfName(k, df[k]));
+  const G = (t, cards) => `<div class="kh">${t}</div><div class="kpis">${cards.join('')}</div>`;
+  const hero = `<div class="hero"><div><small>Filtered view · ${esc(per)}</small><h2>${n} matching admission${n === 1 ? '' : 's'}</h2><p>Course fees <b>${inr(stuT)}</b> · revenue <b>${inr(fees)}</b> · received <b>${inr(rec)}</b> · outstanding <b>${inr(bal)}</b></p>
+    <div class="hchips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></div>${ringSvg(colR, 'collected')}</div>`;
+  const by = (key, nm) => { const g = {}; rows.forEach(r => { const k = r[key] || '—', x = g[k] = g[k] || { name: nm ? nm(r) : k, n: 0, comp: 0, canc: 0, fees: 0, rec: 0, bal: 0 }; x.n++; if (stCat(r.status) === 'Completed') x.comp++; if (stCat(r.status) === 'Cancelled') x.canc++; x.fees += +r.revenue || 0; x.rec += +r.received || 0; x.bal += +r.balance || 0; }); return Object.values(g).sort((a, b) => b.rec - a.rec); };
+  const tbl = (t, L, lab) => `<div class="panel"><h3>${t}</h3>${L.length ? `<table><thead><tr><th>${lab}</th><th class="n">Admissions</th><th class="n">Completed</th><th class="n">Cancelled</th><th class="n">Course fees</th><th class="n">Received</th><th class="n">Outstanding</th><th class="n">Collected</th></tr></thead><tbody>${L.map(x => `<tr><td><b>${esc(x.name)}</b></td><td class="n">${x.n}</td><td class="n">${x.comp}</td><td class="n">${x.canc}</td><td class="n">${inr(x.fees)}</td><td class="n">${inr(x.rec)}</td><td class="n">${inr(x.bal)}</td><td class="n">${x.fees ? (x.rec / x.fees * 100).toFixed(0) + '%' : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No admissions match.</div>'}</div>`;
+  const mon = MN.map((_, i) => rows.filter(r => +String(r.done_date).slice(5, 7) === i + 1)), stl = {}; rows.forEach(r => { stl[r.status || '—'] = (stl[r.status || '—'] || 0) + 1; });
+  const byC = by('counsellor'), byU = by('university');
+  let out = `${miss.length ? `<div class="panel"><span class="bdg warn">Note</span> The server does not send ${miss.join(', ')} with admission records yet, so ${miss.length > 1 ? 'those filters were' : 'that filter was'} sent to the server but could not be double-checked here. Results may include other values until the server's <b>records</b> action supports ${miss.length > 1 ? 'them' : 'it'}.</div>` : ''}
+    ${all.capped ? '<div class="panel"><span class="bdg warn">Note</span> More than 80 pages match; only the first 80 pages are counted. Narrow the filters.</div>' : ''}${hero}
+    ${G('Admissions', [KC('Matching admissions', n, 'Admission date in ' + per, 'blue', 'cap'), KC('Completed', comp.length, n ? (comp.length / n * 100).toFixed(0) + '% conversion' : '', 'ok', 'check', n ? comp.length / n * 100 : null), KC('Pending', pend.length, n ? (pend.length / n * 100).toFixed(0) + '% of matching' : '', 'warn', 'clock', n ? pend.length / n * 100 : null), KC('Cancelled', canc.length, n ? (canc.length / n * 100).toFixed(0) + '% of matching' : '', 'bad', 'x', n ? canc.length / n * 100 : null), KC('Avg fees / completed', inr(comp.length ? sum(comp, r => r.revenue) / comp.length : 0), 'Course fees per completed admission', 'violet', 'trend')])}
+    ${G('Money', [KC('Course fees', inr(stuT), 'What students pay', 'blue', 'rupee'), KC('Revenue', inr(fees), 'Counsellor revenue, after No Cost EMI deductions', 'violet', 'wallet'), KC('Received', inr(rec), colR == null ? '' : colR.toFixed(1) + '% of revenue collected', 'ok', 'wallet', colR), KC('Outstanding', inr(bal), 'Still to collect', 'warn', 'flag'), KC('Overdue', inr(odAmt), od.length + ' admissions past due date', odAmt ? 'bad' : 'ok', 'alert'), KC('No Cost EMI', em.length, em.length ? 'Student fees ' + inr(sum(em, r => r._emi.student)) + ' · deductions ' + inr(sum(em, r => r._emi.ded)) : 'None in this view', 'violet', 'card')])}
+    ${G('Payment health', [KC('Fully paid', pc('Paid'), 'admissions', 'ok', 'check', n ? pc('Paid') / n * 100 : null), KC('Partially paid', pc('Partially Paid'), 'admissions', 'warn', 'pie', n ? pc('Partially Paid') / n * 100 : null), KC('No payment yet', pc('Pending'), 'admissions', 'slate', 'clock', n ? pc('Pending') / n * 100 : null), KC('Counsellors in view', new Set(rows.map(r => r.counsellor)).size, 'With matching admissions', 'violet', 'team')])}
+    <div class="kh">Trends</div><div class="cg">${chartBox('Admissions and money by month, ' + y, 'c_rev', n, 'No admissions match.')}${chartBox('Collection', 'c_col', fees, 'No fees in this view.')}${chartBox('Admission status', 'c_st', n, 'No admissions match.')}${chartBox('Received by counsellor', 'c_tm', byC.length, 'No admissions match.')}</div>
+    ${pipeHtml(rows, 'Course-wise pipeline')}${tbl('Counsellor performance', byC, 'Counsellor')}<div class="two">${tbl('By university', byU, 'University')}${tbl('By admission status', by('status'), 'Status')}</div>
+    <p class="sub">Filtered figures are worked out from the matching admission records: money is counted on each admission (all payments to date), not by payment date, and targets are not shown. Clear the filters to see target achievement again.</p>`;
+  $('#body').innerHTML = out; drawPipe();
+  mk('c_rev', { data: { labels: MN, datasets: [{ type: 'bar', label: 'Course fees', data: mon.map(l => sum(l, r => r.revenue)), backgroundColor: CL[1], borderRadius: 4, yAxisID: 'y' }, { type: 'bar', label: 'Received', data: mon.map(l => sum(l, r => r.received)), backgroundColor: CL[0], borderRadius: 4, yAxisID: 'y' }, { type: 'line', label: 'Admissions', data: mon.map(l => l.length), borderColor: tgtColor(), backgroundColor: tgtColor(), yAxisID: 'y2', tension: .25 }] },
+    options: { scales: { y: { ticks: { callback: v => inr(v) } }, y2: { position: 'right', grid: { display: false }, ticks: { precision: 0 } } }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + (c.dataset.yAxisID === 'y2' ? c.parsed.y : inr(c.parsed.y)) } } } } });
+  mk('c_col', { type: 'doughnut', data: { labels: ['Received', 'Outstanding'], datasets: [{ data: [rec, bal], backgroundColor: [CL[2], CL[3]], borderWidth: 0 }] }, options: { cutout: '62%', plugins: { tooltip: { callbacks: { label: c => c.label + ': ' + inr(c.parsed) } } } } });
+  mk('c_st', { type: 'doughnut', data: { labels: Object.keys(stl), datasets: [{ data: Object.values(stl), backgroundColor: CL, borderWidth: 0 }] }, options: { cutout: '62%' } });
+  const tc = byC.slice(0, 12); mk('c_tm', { type: 'bar', data: { labels: tc.map(x => x.name), datasets: [{ label: 'Received', data: tc.map(x => x.rec), backgroundColor: CL[0], borderRadius: 4 }, { label: 'Outstanding', data: tc.map(x => x.bal), backgroundColor: CL[1], borderRadius: 4 }] }, options: { indexAxis: 'y', scales: { x: { stacked: true, ticks: { callback: v => inr(v) } }, y: { stacked: true } }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + inr(c.parsed.x) } } } } });
 }
 
 /* ---- records ---- */
@@ -466,21 +594,23 @@ async function records() {
   const d = await api('records', prm);
   if (!d.rows.length) { $('#body').innerHTML = '<div class="panel empty">No admission records match these filters.</div>'; return; }
   const st = r => me.role === 'admin' ? `<select data-id="${esc(r.record_id)}">${opts.status.map(s => `<option${s === r.status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>` : esc(r.status);
-  d.rows.forEach(r => { r._emi = emiInfo(r); });
-  const fee = r => r._emi && r._emi.student != null ? `${inr(r._emi.student)}<span class="mini">Counsellor ${inr(r.revenue)} · EMI −${inr(r._emi.ded)}</span>` : inr(r.revenue);
+  d.rows.forEach(r => { r._emi = emiInfo(r); recById[r.record_id] = r; });
+  const fee = r => inr(r._emi && r._emi.student != null ? r._emi.student : r.revenue);   // full fees the student pays
+  const rev = r => r._emi && r._emi.ded != null ? `<b>${inr(r.revenue)}</b><span class="mini">after EMI −${inr(r._emi.ded)}</span>` : `<b>${inr(r.revenue)}</b>`;   // what the counsellor is credited
   const pb = r => r._emi && r.balance <= 0 ? `<span class="bdg emi">${EMI}</span> <span class="bdg ok">Full payment</span>` : (r._emi ? `<span class="bdg emi">${EMI}</span> ` : '') + `<span class="bdg ${r.pay_status === 'Paid' ? 'ok' : r.pay_status === 'Partially Paid' ? 'warn' : 'mute'}">${r.pay_status}</span>${r.overdue ? ' <span class="bdg bad">Overdue</span>' : ''}${r.needs_reconciliation ? ' <span class="bdg info" title="Marked paid in old data but no payment history exists">Needs reconciliation</span>' : ''}`;
-  const em = d.rows.filter(r => r._emi), cr = d.sums.fees ? d.sums.received / d.sums.fees * 100 : null;
-  $('#body').innerHTML = `<div class="kpis">${KC('Matching admissions', Number(d.total).toLocaleString('en-IN'), 'All pages, current filters', 'blue', 'cap')}${KC('Course fees (counsellor revenue)', inr(d.sums.fees), 'No Cost EMI deductions already taken off', 'violet', 'rupee')}
+  const em = d.rows.filter(r => r._emi), cr = d.sums.fees ? d.sums.received / d.sums.fees * 100 : null; d.sums.student_fees = d.sums.student_fees ?? d.sums.fees;
+  $('#body').innerHTML = `<div class="kpis">${KC('Matching admissions', Number(d.total).toLocaleString('en-IN'), 'All pages, current filters', 'blue', 'cap')}${KC('Course fees', inr(d.sums.student_fees ?? d.sums.fees), 'What students pay, all pages', 'blue', 'rupee')}${KC('Revenue', inr(d.sums.fees), 'Counsellor revenue · after No Cost EMI deductions', 'violet', 'wallet')}
     ${KC('Received', inr(d.sums.received), cr == null ? '' : cr.toFixed(1) + '% collected', 'ok', 'wallet', cr)}${KC('Outstanding', inr(d.sums.outstanding), 'Still to collect', d.sums.outstanding > 0 ? 'warn' : 'ok', 'flag')}
     ${KC('No Cost EMI on this page', em.length, em.length ? 'Student fees ' + inr(em.reduce((t, r) => t + (r._emi.student || 0), 0)) + ' · deductions ' + inr(em.reduce((t, r) => t + (r._emi.ded || 0), 0)) : 'None on this page', 'violet', 'card')}</div>
     <div class="panel"><p class="sub" style="margin:0 0 10px">Every column has a filter box under its heading, and you can click a heading to sort. The filters above (year, month, status, More filters) search all pages.</p>
-    <table><tr><th>Date</th><th>Application no.</th><th>Candidate</th><th>Course</th><th>University</th><th>Counsellor</th><th>Plan</th><th>Status</th><th class="n">Course fees</th><th class="n">Received</th><th class="n">Outstanding</th><th>Payment</th><th>Next due</th><th></th></tr>
-    ${d.rows.map(r => `<tr><td>${esc(r.done_date)}</td><td>${esc(r.app_no)}</td><td>${esc(r.candidate)}</td><td>${esc(r.course)}</td><td>${esc(r.university)}</td><td>${esc(r.counsellor)}</td><td>${r._emi ? `<span class="bdg emi">${EMI}</span>` : 'Regular'}</td><td>${st(r)}</td><td class="n">${fee(r)}</td><td class="n">${inr(r.received)}</td><td class="n"><b style="color:${r.balance > 0 ? (r.overdue ? 'var(--bad)' : 'var(--warn)') : 'var(--ok)'}">${inr(r.balance)}</b></td><td>${pb(r)}</td><td style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${esc(r.next_due) || '—'}</td><td><button class="btn alt sm" data-p="${esc(r.record_id)}">${r.balance > 0 ? 'Add payment' : 'Payments'}</button> <button class="btn alt sm" data-fl="${esc(r.record_id)}" data-ap="${esc(r.app_no)}">Files${r.proofs ? ' (' + r.proofs + ')' : ''}</button></td></tr>`).join('')}</table>
+    <table><tr><th>Date</th><th>Application no.</th><th>Candidate</th><th>Course</th><th>University</th><th>Counsellor</th><th>Plan</th><th>Status</th><th class="n">Course fees</th><th class="n">Revenue</th><th class="n">Received</th><th class="n">Outstanding</th><th>Payment</th><th>Next due</th><th></th></tr>
+    ${d.rows.map(r => `<tr><td>${esc(r.done_date)}</td><td>${esc(r.app_no)}</td><td>${esc(r.candidate)}</td><td>${esc(r.course)}</td><td>${esc(r.university)}</td><td>${esc(r.counsellor)}</td><td>${r._emi ? `<span class="bdg emi">${EMI}</span>` : 'Regular'}</td><td>${st(r)}</td><td class="n">${fee(r)}</td><td class="n">${rev(r)}</td><td class="n">${inr(r.received)}</td><td class="n"><b style="color:${r.balance > 0 ? (r.overdue ? 'var(--bad)' : 'var(--warn)') : 'var(--ok)'}">${inr(r.balance)}</b></td><td>${pb(r)}</td><td style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${esc(r.next_due) || '—'}</td><td><button class="btn alt sm" data-p="${esc(r.record_id)}">${r.balance > 0 ? 'Add payment' : 'Payments'}</button> <button class="btn alt sm" data-fl="${esc(r.record_id)}" data-ap="${esc(r.app_no)}">Files${r.proofs ? ' (' + r.proofs + ')' : ''}</button>${me.role === 'admin' ? ` <button class="btn alt sm" data-ed="${esc(r.record_id)}">Edit</button>` : ''}</td></tr>`).join('')}</table>
     <div class="acts" style="align-items:center"><span style="margin-right:auto;color:var(--mute)">${d.total} records · page ${d.page} of ${d.pages}</span>
     <button class="btn alt" id="pv" ${d.page <= 1 ? 'disabled' : ''}>Previous</button><button class="btn alt" id="nx" ${d.page >= d.pages ? 'disabled' : ''}>Next</button></div></div>`;
   $('#pv').onclick = () => { rp--; load(); }; $('#nx').onclick = () => { rp++; load(); };
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openPay(b.dataset.p));
   document.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => openFiles(b.dataset.fl, b.dataset.ap));
+  document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openEdit(b.dataset.ed, recById[b.dataset.ed]));
   document.querySelectorAll('select[data-id]').forEach(s => s.onchange = async () => {
     try { await api('update_status', { record_id: s.dataset.id, status: s.value }); toast('Status updated'); } catch (e) { toast(e.message); load(); }
   });
@@ -581,7 +711,6 @@ $('#frm').onsubmit = async e => {
   if (p.pay_plan === EMI) {   // student pays the full fees; the counsellor is credited fees minus the admin-set deduction
     const tot = Number(p.revenue), ded = emiDed(), net = tot - ded;
     Object.assign(p, { student_fees: tot, emi_deduction: ded, counsellor_revenue: net, revenue: net, fees_paid: net, payment_status_label: EMI });
-    p.pay_ref = `${EMI} | Student fees ₹${tot}` + (p.pay_ref ? ' | Ref ' + p.pay_ref : '');
     p.remarks = (emiTag(tot, ded, net) + (p.remarks ? ' ' + p.remarks : '')).slice(0, 500);
   } else { p.emi_deduction = ''; }
   b.disabled = true; b.textContent = 'Saving…'; $('#ferr').textContent = '';
@@ -675,20 +804,94 @@ $('#pubbtn').onclick = async () => {
       ? 'The server is still on an older version. In Apps Script choose Deploy > Manage deployments > Edit > New version > Deploy, then reload this page.' : e.message;
   }
 };
+/* ---- admin: edit every admission detail and every payment detail ---- */
+const recById = {};
+const EF = [['candidate', 'Candidate name', 'text'], ['phone', 'Contact number', 'tel'], ['app_no', 'Application number', 'text'], ['done_date', 'Admission done date', 'date'], ['process', 'Process', 'select', 'process'], ['campus', 'Campus', 'select', 'campus'],
+  ['course', 'Course selected', 'select', 'course'], ['university', 'University name', 'select', 'university'], ['source', 'Lead source', 'select', 'source'], ['status', 'Admission status', 'select', 'status'], ['counsellor_id', 'Counsellor', 'cselect'],
+  ['revenue', 'Total course fees (₹)', 'number'], ['next_due_date', 'Next payment due date', 'date'], ['remarks', 'Remarks', 'textarea']];
+let edRid = '', edInit = {}, edBase = {};
+const SERVER_NEEDS = 'The live server is still on the old version. Paste the new Code.gs into Apps Script, then Deploy › Manage deployments › Edit › New version › Deploy.';
+function openEdit(rid, base) {
+  if (!me || me.role !== 'admin') return;
+  base = base || {}; edRid = rid; edBase = base;
+  const cid = base.counsellor_id || (counsellors.find(c => c.name === base.counsellor) || {}).id || '';
+  edInit = { candidate: base.candidate, phone: base.phone || base.contact, app_no: base.app_no, done_date: base.done_date, process: base.process, campus: base.campus, course: base.course, university: base.university, source: base.source,
+    status: base.status, counsellor_id: cid, revenue: base.revenue != null ? String(base.revenue) : '', next_due_date: base.next_due_date || base.next_due, remarks: base.remarks };
+  Object.keys(edInit).forEach(k => { edInit[k] = edInit[k] == null ? '' : String(edInit[k]); });
+  const opt = (list, cur) => { const L = (list || []).slice(); if (cur && !L.includes(cur)) L.unshift(cur); return '<option value="">—</option>' + L.map(o => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join(''); };
+  $('#efields').innerHTML = EF.map(([k, l, t, ok]) => {
+    const v = edInit[k], a = `id="e_${k}" data-ef="${k}"`, unknown = v === '' && !['next_due_date', 'remarks'].includes(k) ? ' placeholder="Not loaded · leave blank to keep"' : '';
+    if (k === 'revenue' && base._emi) return `<label><span>Student course fees (₹)</span><input id="e_stu" type="number" min="0" step="1" value="${esc(base._emi.student ?? '')}"></label><label><span>No Cost EMI deduction (₹)</span><input id="e_ded" type="number" min="0" step="1" value="${esc(base._emi.ded ?? '')}"><small class="mini" id="e_net"></small></label>`;
+    const inp = t === 'select' ? `<select ${a}>${opt(opts[ok], v)}</select>` : t === 'cselect' ? `<select ${a}><option value="">—</option>${counsellors.map(c => `<option value="${esc(c.id)}"${c.id === v ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`
+      : t === 'textarea' ? `<textarea ${a} rows="2" maxlength="500">${esc(v)}</textarea>` : `<input ${a} type="${t}" value="${esc(v)}"${unknown}${t === 'number' ? ' min="0" step="0.01"' : ''}>`;
+    return `<label class="${t === 'textarea' ? 'full' : ''}"><span>${l}</span>${inp}</label>`; }).join('')
+    + '<label class="full"><span class="req">Reason for the change</span><input id="e_reason" maxlength="200" placeholder="e.g. Wrong phone number entered"></label><p class="sub full" style="grid-column:1/-1;margin:0">Only the fields you change are saved. Every change is logged with your name and the reason.</p>';
+  if ($('#e_stu')) { const net = () => { $('#e_net').textContent = 'Counsellor revenue: ' + inr(Math.max((Number($('#e_stu').value) || 0) - (Number($('#e_ded').value) || 0), 0)); }; $('#e_stu').oninput = net; $('#e_ded').oninput = net; net(); }
+  $('#esub').textContent = (base.app_no || rid) + (base.candidate ? ' · ' + base.candidate : ''); $('#eerr').textContent = ''; $('#e_done_date').max = new Date().toISOString().slice(0, 10);
+  if (!$('#edlg').open) $('#edlg').showModal();
+}
+$('#ecancel').onclick = () => $('#edlg').close();
+$('#efrm').onsubmit = async e => {
+  e.preventDefault(); const er = $('#eerr'), ch = {}; er.style.color = ''; er.textContent = '';
+  document.querySelectorAll('#efields [data-ef]').forEach(el => { const k = el.dataset.ef, v = String(el.value).trim(); if (!el.readOnly && v !== edInit[k] && !(v === '' && edInit[k] === '' )) ch[k] = v; });
+  ['candidate', 'app_no', 'done_date', 'course', 'status', 'counsellor_id', 'revenue'].forEach(k => { if (k in ch && ch[k] === '') delete ch[k]; });   // required fields are never blanked
+  const em = edBase._emi && $('#e_stu') ? { stu: $('#e_stu').value.trim(), ded: $('#e_ded').value.trim() } : null, emCh = em && (Number(em.stu) !== Number(edBase._emi.student) || Number(em.ded) !== Number(edBase._emi.ded));
+  if (!Object.keys(ch).length && !emCh) { er.textContent = 'Nothing has changed.'; return; }
+  if (emCh && !(Number(em.stu) > 0 && Number(em.ded) >= 0 && Number(em.ded) < Number(em.stu))) { er.textContent = 'Student fees must be more than 0, and the deduction 0 or more and less than the student fees.'; return; }
+  const reason = $('#e_reason').value.trim(); if (!reason) { er.textContent = 'Enter a reason for the change.'; $('#e_reason').focus(); return; }
+  if (ch.phone && !/^\+?\d{10,13}$/.test(ch.phone.replace(/[\s-]/g, ''))) { er.textContent = 'Contact number: enter 10 to 13 digits.'; return; }
+  if (ch.done_date && ch.done_date > new Date().toISOString().slice(0, 10)) { er.textContent = 'Admission date cannot be in the future.'; return; }
+  if ('revenue' in ch && !(Number(ch.revenue) > 0)) { er.textContent = 'Total course fees must be more than 0.'; return; }
+  const b = $('#esave'); b.disabled = true; b.textContent = 'Saving…'; const done = [], fail = [], rest = { ...ch };
+  try {
+    if (emCh) { try { await api('update_emi', { record_id: edRid, student_fees: em.stu, emi_deduction: em.ded, reason }); done.push('No Cost EMI amounts'); } catch (x) { fail.push('No Cost EMI amounts: ' + (/Unknown action/.test(x.message) ? SERVER_NEEDS : x.message)); } }
+    if ('revenue' in rest) { try { await api('update_fees', { record_id: edRid, total_fees: rest.revenue, reason }); done.push('course fees'); } catch (x) { fail.push('Course fees: ' + x.message); } delete rest.revenue; }
+    if ('status' in rest) { try { await api('update_status', { record_id: edRid, status: rest.status }); done.push('status'); } catch (x) { fail.push('Status: ' + x.message); } delete rest.status; }
+    if (Object.keys(rest).length) {
+      if (rest.counsellor_id) rest.counsellor = (counsellors.find(c => c.id === rest.counsellor_id) || {}).name || '';
+      try { const r = await api('update_admission', { record_id: edRid, changes: rest, reason }); done.push(...Object.keys(rest).filter(k => k !== 'counsellor').map(k => (EF.find(f => f[0] === k) || [0, k])[1].toLowerCase()));
+        if (r && r.not_saved && r.not_saved.length) fail.push('The sheet has no column for: ' + r.not_saved.join(', ') + '.'); }
+      catch (x) { fail.push((Object.keys(rest).filter(k => k !== 'counsellor').map(k => (EF.find(f => f[0] === k) || [0, k])[1]).join(', ')) + ': ' + (/Unknown action/.test(x.message) ? SERVER_NEEDS : x.message)); }
+    }
+  } finally { b.disabled = false; b.textContent = 'Save changes'; }
+  recCache.clear();
+  if (done.length) { toast('Saved: ' + done.join(', ')); if (view === 'records' || view === 'overview') load(); if ($('#pydlg').open) openPay(edRid, true); }
+  if (fail.length) { er.textContent = (done.length ? 'Saved ' + done.join(', ') + '. Not saved:\n' : 'Not saved:\n') + fail.join('\n'); return; }
+  $('#edlg').close();
+};
+let epPay = null, epD = null;
+function openPayEdit(x, d) {
+  if (!x) return; epPay = x; epD = d;
+  $('#epsub').textContent = (x.kind === 'refund' ? 'Refund' : 'Payment') + ' of ' + inr(x.amount) + ' on ' + x.received_date + (x.by ? ' · recorded by ' + x.by : '');
+  const ms = (d.methods || []).slice(); if (x.method && !ms.includes(x.method)) ms.unshift(x.method);
+  $('#ep_method').innerHTML = '<option value="">—</option>' + ms.map(m => `<option${m === x.method ? ' selected' : ''}>${esc(m)}</option>`).join('');
+  $('#ep_amount').value = x.amount; $('#ep_date').value = x.received_date; $('#ep_date').max = new Date().toISOString().slice(0, 10); $('#ep_ref').value = x.reference || ''; $('#ep_rem').value = x.remarks || ''; $('#ep_reason').value = ''; $('#eperr').textContent = '';
+  $('#epdlg').showModal();
+}
+$('#epcancel').onclick = () => $('#epdlg').close();
+$('#epfrm').onsubmit = async e => {
+  e.preventDefault(); const x = epPay, er = $('#eperr'); er.textContent = '';
+  const amt = $('#ep_amount').value, dt = $('#ep_date').value, det = { method: $('#ep_method').value, reference: $('#ep_ref').value.trim(), remarks: $('#ep_rem').value.trim() }, reason = $('#ep_reason').value.trim();
+  const moneyCh = Number(amt) !== Number(x.amount) || dt !== x.received_date, detCh = {}; Object.keys(det).forEach(k => { if (det[k] !== String(x[k] ?? '')) detCh[k] = det[k]; });
+  if (!moneyCh && !Object.keys(detCh).length) { er.textContent = 'Nothing has changed.'; return; }
+  if (!(Number(amt) > 0)) { er.textContent = 'Enter an amount greater than 0.'; return; } if (!dt) { er.textContent = 'Enter the payment date.'; return; } if (!reason) { er.textContent = 'Enter a reason for the change.'; return; }
+  const b = $('#epsave'); b.disabled = true; const done = [], fail = [];
+  if (moneyCh) { try { await api('correct_payment', { payment_id: x.payment_id, amount: amt, received_date: dt, reason }); done.push('amount and date'); } catch (y) { fail.push('Amount/date: ' + y.message); } }
+  if (Object.keys(detCh).length) { try { await api('update_payment_details', { payment_id: x.payment_id, changes: detCh, reason }); done.push(Object.keys(detCh).join(', ')); } catch (y) { fail.push('Method, reference, remarks: ' + (/Unknown action/.test(y.message) ? SERVER_NEEDS : y.message)); } }
+  b.disabled = false; recCache.clear();
+  if (done.length) { toast('Payment updated: ' + done.join(', ')); openPay(payRid, true); load(); }
+  if (fail.length) { er.textContent = fail.join('\n'); return; }
+  $('#epdlg').close();
+};
+
 let payRid = '', payKey = null;
 async function changeEmiDed(d, pe) {   // admin only: student fees stay the same, counsellor revenue = student fees − new deduction
   const cur = pe.ded != null ? pe.ded : emiCfg.deduction, stu = pe.student != null ? pe.student : d.value + cur;
   const nv = prompt(`Student course fees ${inr(stu)} · current deduction ${inr(cur)} · counsellor revenue ${inr(d.value)}.\n\nNew No Cost EMI deduction for this admission (₹):`, cur); if (nv === null) return;
   const nd = Number(nv); if (!(nd >= 0) || nd >= stu) { toast('Enter a deduction from 0 up to less than ' + inr(stu) + '.'); return; }
   if (nd === cur) return; const reason = prompt('Reason for changing the deduction (required)'); if (!reason) return;
-  const net = stu - nd, diff = net - d.received, today = new Date().toISOString().slice(0, 10), pm = ((d.payments || []).find(x => x.status === 'Received' && x.kind !== 'refund') || {}).method || (d.methods || [])[0] || '';
-  const why = `${EMI} deduction ${inr(cur)} → ${inr(nd)} (student fees ${inr(stu)}): ${reason}`, adj = (kind, amt) => api('add_payment', { record_id: payRid, idem_key: key(), amount: amt, received_date: today, kind, status: 'Received', method: pm, reference: `${EMI} | Student fees ₹${stu} | deduction change`, next_date: '', remarks: why });
-  try {
-    if (diff < 0) await adj('refund', -diff);   // revenue goes down: take the difference off what the counsellor is credited
-    await api('update_fees', { record_id: payRid, total_fees: net, reason: why });
-    if (diff > 0) await adj('payment', diff);   // revenue goes up: credit the difference
-    toast('Deduction changed. Counsellor revenue is now ' + inr(net)); openPay(payRid, true); load();
-  } catch (e) { toast(e.message); openPay(payRid, true); }
+  try { const r = await api('update_emi', { record_id: payRid, emi_deduction: nd, reason }); recCache.clear(); toast('Deduction changed. Counsellor revenue is now ' + inr(r.revenue)); openPay(payRid, true); load(); }
+  catch (e) { toast(/Unknown action/.test(e.message) ? SERVER_NEEDS : e.message); }
 }
 async function openPay(id, keepInput) {
   payRid = id; payKey = payKey || key();
@@ -702,10 +905,11 @@ async function openPay(id, keepInput) {
       + (d.needs_reconciliation ? '<div style="grid-column:1/-1"><span class="bdg info">Needs reconciliation</span> <small style="display:inline;text-transform:none">Old data marks this paid but no payment history exists. Add the real transactions below.</small></div>' : '');
     $('#pyrows').innerHTML = d.payments.length ? d.payments.map(x => `<tr><td>${esc(x.received_date)}</td><td>${x.kind === 'refund' ? 'Refund' : 'Payment'}</td><td class="n">${inr(x.amount)}</td><td>${esc(x.method)}</td><td>${esc(x.reference)}</td>
       <td><span class="bdg ${x.status === 'Received' ? 'ok' : x.status === 'Pending' ? 'warn' : 'mute'}">${x.status === 'Pending' ? 'Pending verification' : x.status}</span></td><td>${esc(x.by)}</td>
-      <td>${d.canReverse && x.status === 'Pending' ? `<button class="btn alt sm" data-v="${esc(x.payment_id)}">Verify</button> ` : ''}${d.canCorrect && x.status !== 'Reversed' ? `<button class="btn alt sm" data-c="${esc(x.payment_id)}" data-a="${x.amount}" data-d="${esc(x.received_date)}">Correct</button> ` : ''}${d.canReverse && x.status !== 'Reversed' ? `<button class="btn alt sm" data-r="${esc(x.payment_id)}">Reverse</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No payments recorded yet.</td></tr>';
+      <td>${d.canReverse && x.status === 'Pending' ? `<button class="btn alt sm" data-v="${esc(x.payment_id)}">Verify</button> ` : ''}${d.canCorrect && x.status !== 'Reversed' ? `<button class="btn alt sm" data-c="${esc(x.payment_id)}">Edit</button> ` : ''}${d.canReverse && x.status !== 'Reversed' ? `<button class="btn alt sm" data-r="${esc(x.payment_id)}">Reverse</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No payments recorded yet.</td></tr>';
     $('#py_method').innerHTML = '<option value="">Select</option>' + d.methods.map(m => `<option>${esc(m)}</option>`).join('');
     $('#pyform').classList.toggle('hide', !d.canAdd); $('#py_fee').classList.toggle('hide', !d.canEditFees || !!pe); $('#py_emi').classList.toggle('hide', !pe || me.role !== 'admin');
     $('#py_emi').onclick = () => changeEmiDed(d, pe);
+    $('#py_edit').classList.toggle('hide', me.role !== 'admin'); $('#py_edit').onclick = () => openEdit(payRid, { ...(recById[payRid] || {}), ...d.record, revenue: d.value, next_due: d.next_due, _emi: pe, _received: d.received });
     $('#py_full').onclick = () => { $('#py_amount').value = d.balance; $('#py_amount').focus(); };
     $('#py_fee').onclick = () => { const nv = prompt('New total course fees (₹). Already received: ' + inr(d.received), d.value); if (nv === null) return; const reason = prompt('Reason for changing the fees (required)'); if (!reason) return;
       (async () => { try { await api('update_fees', { record_id: payRid, total_fees: nv, reason }); toast('Course fees updated'); openPay(payRid, true); load(); } catch (e) { toast(e.message); } })(); }; $('#py_kw').classList.toggle('hide', !d.canReverse); $('#py_sw').classList.toggle('hide', !d.canReverse);
@@ -713,8 +917,7 @@ async function openPay(id, keepInput) {
     const act = async (call, ok) => { try { await call(); toast(ok); openPay(payRid, true); load(); } catch (e) { toast(e.message); } };
     document.querySelectorAll('[data-v]').forEach(b => { if (b.closest('#pyrows')) b.onclick = () => act(() => api('set_payment_status', { payment_id: b.dataset.v, status: 'Received', reason: 'Verified' }), 'Payment verified'); });
     document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const reason = prompt('Reason for reversal?'); if (reason) act(() => api('set_payment_status', { payment_id: b.dataset.r, status: 'Reversed', reason }), 'Payment reversed'); });
-    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const amt = prompt('Corrected amount (₹)', b.dataset.a); if (amt === null) return; const dt = prompt('Corrected payment date (YYYY-MM-DD)', b.dataset.d); if (dt === null) return; const reason = prompt('Reason for correction (required)'); if (!reason) return;
-      act(() => api('correct_payment', { payment_id: b.dataset.c, amount: amt, received_date: dt, reason }), 'Payment corrected'); });
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => openPayEdit(d.payments.find(x => x.payment_id === b.dataset.c), d));
     if (!$('#pydlg').open) $('#pydlg').showModal();
   } catch (e) { toast(e.message); }
 }
@@ -1055,7 +1258,7 @@ async function emiView() {
   await loadEmiCfg(); const c = emiCfg, ex = 130000;
   $('#body').innerHTML = `<div class="kpis">${KC('Current deduction', inr(c.deduction), 'Taken off counsellor revenue per EMI admission', 'violet', 'card')}${KC('No Cost EMI option', c.enabled ? 'On' : 'Off', c.enabled ? 'Counsellors can choose it' : 'Hidden in the admission form', c.enabled ? 'ok' : 'slate', 'check')}
     ${KC('Example', inr(ex) + ' → ' + inr(Math.max(ex - c.deduction, 0)), 'Student fees → counsellor revenue', 'teal', 'rupee')}${KC('Last changed', c.updated ? esc(String(c.updated).replace('T', ' ').slice(0, 16)) : '—', c.by ? 'by ' + esc(c.by) : 'Default amount', 'slate', 'cal')}</div>
-    ${c.server ? '' : `<div class="panel"><span class="bdg warn">Server update needed</span> The live server does not have the No Cost EMI settings yet, so the form uses the default of ${inr(c.deduction)} and this page cannot save. Add <b>NoCostEMI.gs</b> to the Apps Script project, then Deploy › Manage deployments › Edit › New version › Deploy.${c.err ? ` <span class="sub">(${esc(c.err)})</span>` : ''}</div>`}
+    ${c.server ? '' : `<div class="panel"><span class="bdg warn">Server update needed</span> The live server does not have the No Cost EMI settings yet, so the form uses the default of ${inr(c.deduction)} and this page cannot save. Paste the new <b>Code.gs</b> into Apps Script, then Deploy › Manage deployments › Edit › New version › Deploy.${c.err ? ` <span class="sub">(${esc(c.err)})</span>` : ''}</div>`}
     <div class="cg"><div class="panel"><h3>Change the deduction</h3><form id="emf" class="fg" novalidate>
       <label><span class="req">Deduction per EMI admission (₹)</span><input id="em_d" type="number" min="0" step="1" value="${c.deduction}"></label>
       <label><span>No Cost EMI option</span><select id="em_on"><option value="true">On</option><option value="false">Off</option></select></label>
@@ -1071,7 +1274,7 @@ async function emiView() {
     if ($('#em_d').value === '' || !(v >= 0)) { $('#emsg').textContent = 'Enter a deduction of 0 or more.'; return; } if (!$('#em_r').value.trim()) { $('#emsg').textContent = 'Enter a reason for the change.'; return; }
     const b = $('#em_s'); b.disabled = true;
     try { await api('save_emi_settings', { deduction: v, enabled: $('#em_on').value === 'true', reason: $('#em_r').value.trim() }); toast('No Cost EMI deduction saved: ' + inr(v)); emiView(); }
-    catch (err) { $('#emsg').textContent = /Unknown action/.test(err.message) ? 'The server does not have the No Cost EMI update yet. Add NoCostEMI.gs and redeploy as a new version.' : err.message; b.disabled = false; } };
+    catch (err) { $('#emsg').textContent = /Unknown action/.test(err.message) ? SERVER_NEEDS : err.message; b.disabled = false; } };
 }
 
 /* ---- proof files: per-admission window and admin file manager ---- */
