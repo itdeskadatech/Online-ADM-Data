@@ -88,6 +88,7 @@ tr.tfhide{display:none}
 .mini{display:block;font-size:11.5px;color:var(--mute)}
 .dfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:12px}.dfg select,.dfg input{width:100%}#dfbox .chips{margin-top:-6px}
 input[readonly]{background:var(--sf2);cursor:not-allowed}
+tr.chg td{background:#f9731612}tr.chg td:first-child{box-shadow:inset 3px 0 0 var(--pri2)}
 </style>
 </head>
 <body>
@@ -189,6 +190,11 @@ input[readonly]{background:var(--sf2);cursor:not-allowed}
     <label class="full"><span class="req">Reason for the change</span><input id="ep_reason" maxlength="200"></label>
   </div><p class="err" id="eperr" style="white-space:pre-wrap"></p>
   <div class="acts"><button type="button" class="btn alt" id="epcancel">Cancel</button><button class="btn" id="epsave">Save payment</button></div>
+</form></dialog>
+<dialog id="budlg"><form id="bufrm" novalidate>
+  <h1 style="margin-bottom:4px">Bulk update</h1><p class="sub" id="busub" style="margin:0 0 14px"></p>
+  <div class="fg" id="bufields"></div><p class="err" id="buerr" style="white-space:pre-wrap"></p>
+  <div class="acts"><button type="button" class="btn alt" id="bucancel">Cancel</button><button class="btn" id="busave">Update all</button></div>
 </form></dialog>
 <div id="toast" class="hide" role="status"></div>
 
@@ -576,7 +582,7 @@ function buildRecFilters() {
   const old = $('#rfbox'); if (old) old.remove();
   const o = a => (a || []).map(x => ({ v: x, t: x })), sel = (id, lab, list) => `<select id="${id}" aria-label="${lab}"><option value="">${lab}</option>${list.map(x => `<option value="${esc(x.v)}"${x.v === rf[id.slice(3)] ? ' selected' : ''}>${esc(x.t)}</option>`).join('')}</select>`;
   const fl = (id, lab, t = 'date') => `<label class="fl">${lab}<input id="rf_${id}" type="${t}" value="${esc(rf[id])}"${t === 'number' ? ' min="0" step="1"' : ''}></label>`;
-  $('#body').insertAdjacentHTML('beforebegin', `<div id="rfbox"><div class="chips">${QUICK.map(q => `<button class="btn sm ${rf.quick === q[0] ? '' : 'alt'}" data-q="${q[0]}">${q[1]}</button>`).join('')}</div>
+  $('#body').insertAdjacentHTML('beforebegin', `<div id="rfbox"><div class="chips">${QUICK.map(q => `<button class="btn sm ${rf.quick === q[0] && !recDeleted ? '' : 'alt'}" data-q="${q[0]}">${q[1]}</button>`).join('')}${me.role === 'admin' ? `<button class="btn sm ${recDeleted ? '' : 'alt'}" id="q_del">Deleted admissions</button>` : ''}</div>
     <details class="panel"${Object.keys(rf).some(k => !['quick', 'sort'].includes(k) && rf[k] && rf[k] !== rf0[k]) ? ' open' : ''}><summary>More filters</summary><div class="bar" style="margin-top:12px">
     ${sel('rf_pay_status', 'Payment status', o(['Paid', 'Partially Paid', 'Pending']))}${sel('rf_method', 'Payment method', o(opts.method))}${sel('rf_university', 'University', o(opts.university))}${sel('rf_course', 'Course', o(opts.course))}
     ${counsellors.length ? sel('rf_counsellor_id', 'Counsellor', counsellors.map(c => ({ v: c.id, t: c.name }))) : ''}${people.managers.length > 1 || me.role === 'admin' ? sel('rf_manager_id', 'Manager', people.managers.map(c => ({ v: c.id, t: c.name }))) : ''}${people.tls.length > 1 || me.role === 'admin' ? sel('rf_tl_id', 'Team leader', people.tls.map(c => ({ v: c.id, t: c.name }))) : ''}
@@ -584,36 +590,145 @@ function buildRecFilters() {
     <select id="rf_sort" aria-label="Sort"><option value="date">Sort: newest first</option><option value="balance">Sort: outstanding balance (high to low)</option><option value="due">Sort: next due date (soonest)</option></select>
     <button class="btn alt sm" id="rf_clear">Clear filters</button></div></details></div>`);
   $('#rf_sort').value = rf.sort;
-  document.querySelectorAll('#rfbox [data-q]').forEach(b => b.onclick = () => { const q = QUICK.find(x => x[0] === b.dataset.q); rf = { ...rf0, ...q[2], quick: q[0], sort: rf.sort }; rp = 1; buildRecFilters(); load(); });
+  document.querySelectorAll('#rfbox [data-q]').forEach(b => b.onclick = () => { const q = QUICK.find(x => x[0] === b.dataset.q); rf = { ...rf0, ...q[2], quick: q[0], sort: rf.sort }; recDeleted = false; selIds.clear(); rp = 1; buildRecFilters(); load(); });
+  if ($('#q_del')) $('#q_del').onclick = () => { recDeleted = !recDeleted; selIds.clear(); rp = 1; buildRecFilters(); load(); };
   $('#rf_clear').onclick = () => { rf = { ...rf0 }; $('#q').value = ''; $('#st').value = ''; rp = 1; buildRecFilters(); load(); };
   $('#rfbox').addEventListener('change', e => { if (!e.target.id || !e.target.id.startsWith('rf_') || e.target.id === 'rf_clear') return; rf[e.target.id.slice(3)] = e.target.value; rf.quick = ''; rf.overdue = false; rp = 1; load(); });
 }
+let selIds = new Set(), recDeleted = false, recTotal = 0;
+function recPrm(page) {
+  const prm = { year: $('#yr').value ? +$('#yr').value : null, month: $('#mo').value || null, q: $('#q').value, status: $('#st').value, page: page || rp };
+  Object.keys(rf).forEach(k => { if (k !== 'quick' && rf[k] !== '' && rf[k] !== false) prm[k] = rf[k]; }); if (recDeleted) prm.deleted = true; return prm;
+}
+const recFee = r => r._emi && r._emi.student != null ? r._emi.student : Number(r.revenue) || 0;
+const recPayTxt = r => (r._emi ? EMI + ' ' : '') + (r._emi && r.balance <= 0 ? 'Full payment' : r.pay_status) + (r.overdue ? ' Overdue' : '');
+// one list of columns drives the table, the column filters and the export, so an export matches what is on screen
+const RCOLS = [['Date', 0, r => esc(r.done_date), r => r.done_date], ['Application no.', 0, r => esc(r.app_no), r => r.app_no], ['Candidate', 0, r => esc(r.candidate), r => r.candidate], ['Course', 0, r => esc(r.course), r => r.course],
+  ['University', 0, r => esc(r.university), r => r.university], ['Counsellor', 0, r => esc(r.counsellor), r => r.counsellor], ['Plan', 0, r => r._emi ? `<span class="bdg emi">${EMI}</span>` : 'Regular', r => r._emi ? EMI : 'Regular'],
+  ['Status', 0, r => me.role === 'admin' && !recDeleted ? `<select data-id="${esc(r.record_id)}">${opts.status.map(s => `<option${s === r.status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>` : esc(r.status), r => r.status],
+  ['Course fees', 1, r => inr(recFee(r)), recFee], ['Revenue', 1, r => r._emi && r._emi.ded != null ? `<b>${inr(r.revenue)}</b><span class="mini">after EMI −${inr(r._emi.ded)}</span>` : `<b>${inr(r.revenue)}</b>`, r => r.revenue],
+  ['Received', 1, r => inr(r.received), r => r.received], ['Outstanding', 1, r => `<b style="color:${r.balance > 0 ? (r.overdue ? 'var(--bad)' : 'var(--warn)') : 'var(--ok)'}">${inr(r.balance)}</b>`, r => r.balance],
+  ['Payment', 0, r => (r._emi && r.balance <= 0 ? `<span class="bdg emi">${EMI}</span> <span class="bdg ok">Full payment</span>` : (r._emi ? `<span class="bdg emi">${EMI}</span> ` : '') + `<span class="bdg ${r.pay_status === 'Paid' ? 'ok' : r.pay_status === 'Partially Paid' ? 'warn' : 'mute'}">${r.pay_status}</span>`) + (r.overdue ? ' <span class="bdg bad">Overdue</span>' : '') + (r.needs_reconciliation ? ' <span class="bdg info" title="Marked paid in old data but no payment history exists">Needs reconciliation</span>' : ''), recPayTxt],
+  ['Next due', 0, r => `<span style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${esc(r.next_due) || '—'}</span>`, r => r.next_due || '—']];
+function recColFilter(rows) {   // the column filters the admin typed under the table headings, applied to every matching record
+  const tb = $('#body table'), saved = tb && tb._sig ? TF.get(tb._sig) : null, off = me.role === 'admin' ? 1 : 0; if (!saved) return rows;
+  const fs = saved.filter(x => x[1] && x[1].trim()).map(([ci, v]) => ({ c: RCOLS[+ci - off], v })).filter(f => f.c);
+  return rows.filter(r => fs.every(f => matchF(String(f.c[3](r) ?? ''), f.v, !!f.c[1])));
+}
 async function records() {
-  const prm = { year: $('#yr').value ? +$('#yr').value : null, month: $('#mo').value || null, q: $('#q').value, status: $('#st').value, page: rp };
-  Object.keys(rf).forEach(k => { if (k !== 'quick' && rf[k] !== '' && rf[k] !== false) prm[k] = rf[k]; });
-  const d = await api('records', prm);
-  if (!d.rows.length) { $('#body').innerHTML = '<div class="panel empty">No admission records match these filters.</div>'; return; }
-  const st = r => me.role === 'admin' ? `<select data-id="${esc(r.record_id)}">${opts.status.map(s => `<option${s === r.status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>` : esc(r.status);
+  const adm = me.role === 'admin', d = await api('records', recPrm()); recTotal = d.total;
   d.rows.forEach(r => { r._emi = emiInfo(r); recById[r.record_id] = r; });
-  const fee = r => inr(r._emi && r._emi.student != null ? r._emi.student : r.revenue);   // full fees the student pays
-  const rev = r => r._emi && r._emi.ded != null ? `<b>${inr(r.revenue)}</b><span class="mini">after EMI −${inr(r._emi.ded)}</span>` : `<b>${inr(r.revenue)}</b>`;   // what the counsellor is credited
-  const pb = r => r._emi && r.balance <= 0 ? `<span class="bdg emi">${EMI}</span> <span class="bdg ok">Full payment</span>` : (r._emi ? `<span class="bdg emi">${EMI}</span> ` : '') + `<span class="bdg ${r.pay_status === 'Paid' ? 'ok' : r.pay_status === 'Partially Paid' ? 'warn' : 'mute'}">${r.pay_status}</span>${r.overdue ? ' <span class="bdg bad">Overdue</span>' : ''}${r.needs_reconciliation ? ' <span class="bdg info" title="Marked paid in old data but no payment history exists">Needs reconciliation</span>' : ''}`;
+  const bar = adm ? `<div class="bar selbar" style="margin:0 0 10px"><span id="selinfo" class="sub" style="margin:0"></span><button class="btn alt sm" id="sel_all">Select all ${d.total} matching</button><button class="btn alt sm hide" id="sel_clr">Clear selection</button>
+    <span style="flex:1"></span>${recDeleted ? '<button class="btn sm" id="b_restore">Restore selected</button>' : '<button class="btn sm" id="b_upd">Bulk update</button><button class="btn alt sm" id="b_del">Delete</button>'}<button class="btn alt sm" id="x_csv">Export CSV</button><button class="btn alt sm" id="x_xls">Export Excel</button></div>` : '';
+  if (!d.rows.length) { $('#body').innerHTML = `<div class="panel">${bar}<div class="empty">${recDeleted ? 'No deleted admissions.' : 'No admission records match these filters.'}</div></div>`; wireRecBar(); return; }
   const em = d.rows.filter(r => r._emi), cr = d.sums.fees ? d.sums.received / d.sums.fees * 100 : null; d.sums.student_fees = d.sums.student_fees ?? d.sums.fees;
-  $('#body').innerHTML = `<div class="kpis">${KC('Matching admissions', Number(d.total).toLocaleString('en-IN'), 'All pages, current filters', 'blue', 'cap')}${KC('Course fees', inr(d.sums.student_fees ?? d.sums.fees), 'What students pay, all pages', 'blue', 'rupee')}${KC('Revenue', inr(d.sums.fees), 'Counsellor revenue · after No Cost EMI deductions', 'violet', 'wallet')}
+  const act = r => recDeleted ? `<span class="sub" title="${esc(r.delete_reason)}">Deleted ${esc(String(r.deleted_at).slice(0, 10))}</span> <button class="btn alt sm" data-rs="${esc(r.record_id)}">Restore</button>`
+    : `<button class="btn alt sm" data-p="${esc(r.record_id)}">${r.balance > 0 ? 'Add payment' : 'Payments'}</button> <button class="btn alt sm" data-fl="${esc(r.record_id)}" data-ap="${esc(r.app_no)}">Files${r.proofs ? ' (' + r.proofs + ')' : ''}</button>${adm ? ` <button class="btn alt sm" data-ed="${esc(r.record_id)}">Edit</button>` : ''}`;
+  $('#body').innerHTML = `<div class="kpis">${KC(recDeleted ? 'Deleted admissions' : 'Matching admissions', Number(d.total).toLocaleString('en-IN'), 'All pages, current filters', recDeleted ? 'bad' : 'blue', 'cap')}${KC('Course fees', inr(d.sums.student_fees), 'What students pay, all pages', 'blue', 'rupee')}${KC('Revenue', inr(d.sums.fees), 'Counsellor revenue · after No Cost EMI deductions', 'violet', 'wallet')}
     ${KC('Received', inr(d.sums.received), cr == null ? '' : cr.toFixed(1) + '% collected', 'ok', 'wallet', cr)}${KC('Outstanding', inr(d.sums.outstanding), 'Still to collect', d.sums.outstanding > 0 ? 'warn' : 'ok', 'flag')}
     ${KC('No Cost EMI on this page', em.length, em.length ? 'Student fees ' + inr(em.reduce((t, r) => t + (r._emi.student || 0), 0)) + ' · deductions ' + inr(em.reduce((t, r) => t + (r._emi.ded || 0), 0)) : 'None on this page', 'violet', 'card')}</div>
-    <div class="panel"><p class="sub" style="margin:0 0 10px">Every column has a filter box under its heading, and you can click a heading to sort. The filters above (year, month, status, More filters) search all pages.</p>
-    <table><tr><th>Date</th><th>Application no.</th><th>Candidate</th><th>Course</th><th>University</th><th>Counsellor</th><th>Plan</th><th>Status</th><th class="n">Course fees</th><th class="n">Revenue</th><th class="n">Received</th><th class="n">Outstanding</th><th>Payment</th><th>Next due</th><th></th></tr>
-    ${d.rows.map(r => `<tr><td>${esc(r.done_date)}</td><td>${esc(r.app_no)}</td><td>${esc(r.candidate)}</td><td>${esc(r.course)}</td><td>${esc(r.university)}</td><td>${esc(r.counsellor)}</td><td>${r._emi ? `<span class="bdg emi">${EMI}</span>` : 'Regular'}</td><td>${st(r)}</td><td class="n">${fee(r)}</td><td class="n">${rev(r)}</td><td class="n">${inr(r.received)}</td><td class="n"><b style="color:${r.balance > 0 ? (r.overdue ? 'var(--bad)' : 'var(--warn)') : 'var(--ok)'}">${inr(r.balance)}</b></td><td>${pb(r)}</td><td style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${esc(r.next_due) || '—'}</td><td><button class="btn alt sm" data-p="${esc(r.record_id)}">${r.balance > 0 ? 'Add payment' : 'Payments'}</button> <button class="btn alt sm" data-fl="${esc(r.record_id)}" data-ap="${esc(r.app_no)}">Files${r.proofs ? ' (' + r.proofs + ')' : ''}</button>${me.role === 'admin' ? ` <button class="btn alt sm" data-ed="${esc(r.record_id)}">Edit</button>` : ''}</td></tr>`).join('')}</table>
+    <div class="panel">${bar}<p class="sub" style="margin:0 0 10px">Every column has a filter box under its heading; click a heading to sort. The filters above search all pages${adm ? ', and Export uses both' : ''}.</p>
+    <table><tr>${adm ? '<th style="width:28px"><input type="checkbox" id="sel_pg" aria-label="Select all on this page"></th>' : ''}${RCOLS.map(c => `<th${c[1] ? ' class="n"' : ''}>${c[0]}</th>`).join('')}<th></th></tr>
+    ${d.rows.map(r => `<tr>${adm ? `<td><input type="checkbox" data-sel="${esc(r.record_id)}"${selIds.has(r.record_id) ? ' checked' : ''} aria-label="Select ${esc(r.app_no)}"></td>` : ''}${RCOLS.map(c => `<td${c[1] ? ' class="n"' : ''}>${c[2](r)}</td>`).join('')}<td>${act(r)}</td></tr>`).join('')}</table>
     <div class="acts" style="align-items:center"><span style="margin-right:auto;color:var(--mute)">${d.total} records · page ${d.page} of ${d.pages}</span>
     <button class="btn alt" id="pv" ${d.page <= 1 ? 'disabled' : ''}>Previous</button><button class="btn alt" id="nx" ${d.page >= d.pages ? 'disabled' : ''}>Next</button></div></div>`;
   $('#pv').onclick = () => { rp--; load(); }; $('#nx').onclick = () => { rp++; load(); };
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openPay(b.dataset.p));
   document.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => openFiles(b.dataset.fl, b.dataset.ap));
-  document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openEdit(b.dataset.ed, recById[b.dataset.ed]));
+  document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openEdit(b.dataset.ed));
+  document.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => restoreAdm([b.dataset.rs]));
   document.querySelectorAll('select[data-id]').forEach(s => s.onchange = async () => {
-    try { await api('update_status', { record_id: s.dataset.id, status: s.value }); toast('Status updated'); } catch (e) { toast(e.message); load(); }
+    try { await api('update_status', { record_id: s.dataset.id, status: s.value }); toast('Status updated'); recCache.clear(); } catch (e) { toast(e.message); load(); }
   });
+  wireRecBar();
+}
+function selUi() {
+  const n = selIds.size, el = $('#selinfo'); if (!el) return;
+  el.innerHTML = n ? `<b>${n}</b> selected` : 'Tick rows to update, delete or export them. With nothing ticked, Export takes every matching record.';
+  $('#sel_clr').classList.toggle('hide', !n); ['b_upd', 'b_del', 'b_restore'].forEach(id => { const b = $('#' + id); if (b) b.disabled = !n; });
+  if ($('#x_csv')) { $('#x_csv').textContent = n ? `Export CSV (${n})` : 'Export CSV'; $('#x_xls').textContent = n ? `Export Excel (${n})` : 'Export Excel'; }
+  const pg = $('#sel_pg'), boxes = [...document.querySelectorAll('[data-sel]')]; if (pg) pg.checked = boxes.length > 0 && boxes.every(b => b.checked);
+}
+function wireRecBar() {
+  if (me.role !== 'admin') return;
+  document.querySelectorAll('[data-sel]').forEach(b => b.onchange = () => { b.checked ? selIds.add(b.dataset.sel) : selIds.delete(b.dataset.sel); selUi(); });
+  if ($('#sel_pg')) $('#sel_pg').onchange = e => { document.querySelectorAll('[data-sel]').forEach(b => { if (b.closest('tr').classList.contains('tfhide')) return; b.checked = e.target.checked; b.checked ? selIds.add(b.dataset.sel) : selIds.delete(b.dataset.sel); }); selUi(); };
+  $('#sel_all').onclick = async () => { const b = $('#sel_all'); b.disabled = true; b.textContent = 'Selecting…';
+    try { const rows = recColFilter((await fetchAllRecords(recPrm(1))).rows); rows.forEach(r => selIds.add(r.record_id)); document.querySelectorAll('[data-sel]').forEach(x => { x.checked = selIds.has(x.dataset.sel); }); toast(rows.length + ' admissions selected'); }
+    catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = `Select all ${recTotal} matching`; selUi(); } };
+  $('#sel_clr').onclick = () => { selIds.clear(); document.querySelectorAll('[data-sel]').forEach(x => { x.checked = false; }); selUi(); };
+  if ($('#b_upd')) $('#b_upd').onclick = openBulk2;
+  if ($('#b_del')) $('#b_del').onclick = deleteAdm;
+  if ($('#b_restore')) $('#b_restore').onclick = () => restoreAdm([...selIds]);
+  $('#x_csv').onclick = () => exportRecs('csv'); $('#x_xls').onclick = () => exportRecs('xlsx');
+  selUi();
+}
+async function inChunks(ids, size, fn, label) {   // big selections go to the server in pieces, with progress
+  let done = 0; const out = [];
+  for (let i = 0; i < ids.length; i += size) { toast(label + ' ' + Math.min(ids.length, i + size) + ' of ' + ids.length + '…'); out.push(await fn(ids.slice(i, i + size))); done += size; }
+  return out;
+}
+async function deleteAdm() {
+  const ids = [...selIds]; if (!ids.length) return;
+  if (!confirm(`Delete ${ids.length} admission${ids.length > 1 ? 's' : ''}?\n\nThey disappear from every list, total, target and incentive. Nothing is erased from the sheet: you can restore them from "Deleted admissions".`)) return;
+  const reason = prompt('Reason for deleting (required)'); if (!reason) return;
+  try { const r = await inChunks(ids, 200, part => api('delete_admissions', { record_ids: part, reason }), 'Deleting'); const n = r.reduce((t, x) => t + x.deleted, 0);
+    selIds.clear(); recCache.clear(); toast(n + ' admission' + (n === 1 ? '' : 's') + ' deleted'); load(); } catch (e) { toast(e.message); }
+}
+async function restoreAdm(ids) {
+  if (!ids.length || !confirm(`Restore ${ids.length} admission${ids.length > 1 ? 's' : ''}?`)) return;
+  try { const r = await inChunks(ids, 200, part => api('restore_admissions', { record_ids: part }), 'Restoring'); const n = r.reduce((t, x) => t + x.restored, 0), sk = r.flatMap(x => x.skipped || []);
+    selIds.clear(); recCache.clear(); toast(n + ' restored' + (sk.length ? '. Not restored (application number now used by another admission): ' + sk.join(', ') : '')); load(); } catch (e) { toast(e.message); }
+}
+function openBulk2() {
+  const ids = [...selIds]; if (!ids.length) return;
+  const o = (k, list, lab) => `<label><span>${lab}</span><select data-bu="${k}"><option value="">Don't change</option>${(list || []).map(x => typeof x === 'string' ? `<option>${esc(x)}</option>` : `<option value="${esc(x.v)}">${esc(x.t)}</option>`).join('')}</select></label>`;
+  $('#bufields').innerHTML = o('status', opts.status, 'Admission status') + o('course', opts.course, 'Course') + o('university', opts.university, 'University') + o('campus', opts.campus, 'Campus') + o('process', opts.process, 'Process') + o('source', opts.source, 'Lead source')
+    + o('counsellor_id', counsellors.map(c => ({ v: c.id, t: c.name })), 'Counsellor (manager and team leader follow)') + `<label><span>Next payment due date</span><input type="date" data-bu="next_due_date"></label>`
+    + o('pay_status', [{ v: 'Paid', t: 'Paid (records the remaining balance as received)' }, { v: 'Pending', t: 'Pending (received payments go back to pending)' }], 'Payment status') + o('payment_method', opts.method, 'Payment method (all their payments)')
+    + '<label class="full"><span class="req">Reason for the change</span><input id="bu_reason" maxlength="200"></label>';
+  $('#busub').textContent = `${ids.length} admission${ids.length > 1 ? 's' : ''} selected. Only the fields you set are changed; everything else stays as it is.`; $('#buerr').textContent = ''; $('#budlg').showModal();
+}
+$('#bucancel').onclick = () => $('#budlg').close();
+$('#bufrm').onsubmit = async e => {
+  e.preventDefault(); const ids = [...selIds], ch = {}, er = $('#buerr'); er.textContent = '';
+  document.querySelectorAll('[data-bu]').forEach(el => { if (el.value) ch[el.dataset.bu] = el.value; });
+  if (!Object.keys(ch).length) { er.textContent = 'Choose at least one field to change.'; return; }
+  const reason = $('#bu_reason').value.trim(); if (!reason) { er.textContent = 'Enter a reason for the change.'; return; }
+  const b = $('#busave'); b.disabled = true; b.textContent = 'Updating…';
+  try {
+    const r = await inChunks(ids, 50, part => api('bulk_update_admissions', { record_ids: part, changes: ch, reason }), 'Updating'), n = r.reduce((t, x) => t + x.updated, 0), fl = r.flatMap(x => x.failed);
+    recCache.clear(); load();
+    if (fl.length) { er.textContent = `${n} updated. ${fl.length} not updated:\n` + fl.slice(0, 15).map(f => ((recById[f.record_id] || {}).app_no || f.record_id) + ': ' + f.error).join('\n') + (fl.length > 15 ? '\n…' : ''); }
+    else { $('#budlg').close(); selIds.clear(); toast(n + ' admission' + (n === 1 ? '' : 's') + ' updated'); }
+  } catch (x) { er.textContent = /Unknown action/.test(x.message) ? SERVER_NEEDS : x.message; }
+  finally { b.disabled = false; b.textContent = 'Update all'; }
+};
+const XCOLS = [['Record ID', r => r.record_id], ['Admission date', r => r.done_date], ['Application no.', r => r.app_no], ['Candidate', r => r.candidate], ['Phone', r => r.phone], ['Process', r => r.process], ['Campus', r => r.campus], ['Course', r => r.course],
+  ['University', r => r.university], ['Lead source', r => r.source], ['Counsellor', r => r.counsellor], ['Manager', r => r.manager_name], ['Team leader', r => r.tl_name], ['Admission status', r => r.status], ['Payment plan', r => r._emi ? EMI : 'Regular'],
+  ['Course fees', recFee, 1], ['No Cost EMI deduction', r => r._emi ? r._emi.ded : '', 1], ['Revenue', r => Number(r.revenue) || 0, 1], ['Received', r => Number(r.received) || 0, 1], ['Outstanding', r => Number(r.balance) || 0, 1], ['Payment status', recPayTxt],
+  ['Overdue', r => r.overdue ? 'Yes' : 'No'], ['Next due date', r => r.next_due || ''], ['Payment methods', r => (r.payment_methods || []).join(', ')], ['Payment reference', r => r.pay_ref], ['Remarks', r => r.remarks]];
+let xlsxReady = null;
+const loadXlsx = () => xlsxReady = xlsxReady || new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = () => res(window.XLSX); sc.onerror = () => { xlsxReady = null; rej(new Error('Excel export could not load')); }; document.head.appendChild(sc); });
+async function exportRecs(kind) {
+  const b = $(kind === 'csv' ? '#x_csv' : '#x_xls'), t0 = b.textContent; b.disabled = true; b.textContent = 'Preparing…';
+  try {
+    let rows = (await fetchAllRecords(recPrm(1))).rows;
+    rows = selIds.size ? rows.filter(r => selIds.has(r.record_id)) : recColFilter(rows);
+    if (!rows.length) { toast('Nothing to export.'); return; }
+    const cols = XCOLS.concat(recDeleted ? [['Deleted at', r => r.deleted_at], ['Delete reason', r => r.delete_reason]] : []), head = cols.map(c => c[0]);
+    const data = rows.map(r => cols.map(c => { const v = c[1](r); return v == null ? '' : v; }));
+    const name = 'admissions-' + (recDeleted ? 'deleted-' : '') + new Date().toISOString().slice(0, 10);
+    if (kind === 'xlsx') {
+      try { const X = await loadXlsx(), ws = X.utils.aoa_to_sheet([head].concat(data)); ws['!cols'] = head.map(h => ({ wch: Math.max(10, Math.min(40, h.length + 4)) })); ws['!autofilter'] = { ref: ws['!ref'] };
+        const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Admissions'); X.writeFile(wb, name + '.xlsx'); toast(rows.length + ' admissions exported to Excel'); return; }
+      catch (x) { toast('Excel export is not available right now, so a CSV file (opens in Excel) was downloaded instead.'); }
+    }
+    const cell = v => { const s2 = String(v); return /[",\n\r]/.test(s2) || /^[=+\-@]/.test(s2) && isNaN(Number(s2)) ? '"' + (/^[=+\-@]/.test(s2) && isNaN(Number(s2)) ? "'" : '') + s2.replace(/"/g, '""') + '"' : s2; };   // quote, and stop spreadsheet formulas
+    const csv = '\ufeff' + [head].concat(data).map(r => r.map(cell).join(',')).join('\r\n'), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    if (kind === 'csv') toast(rows.length + ' admissions exported');
+  } catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = t0; selUi(); }
 }
 
 /* ---- admission form ---- */
@@ -808,60 +923,78 @@ $('#pubbtn').onclick = async () => {
 const recById = {};
 const EF = [['candidate', 'Candidate name', 'text'], ['phone', 'Contact number', 'tel'], ['app_no', 'Application number', 'text'], ['done_date', 'Admission done date', 'date'], ['process', 'Process', 'select', 'process'], ['campus', 'Campus', 'select', 'campus'],
   ['course', 'Course selected', 'select', 'course'], ['university', 'University name', 'select', 'university'], ['source', 'Lead source', 'select', 'source'], ['status', 'Admission status', 'select', 'status'], ['counsellor_id', 'Counsellor', 'cselect'],
-  ['revenue', 'Total course fees (₹)', 'number'], ['next_due_date', 'Next payment due date', 'date'], ['remarks', 'Remarks', 'textarea']];
-let edRid = '', edInit = {}, edBase = {};
+  ['next_due_date', 'Next payment due date', 'date'], ['remarks', 'Remarks', 'textarea']];
+let edRid = '', edInit = {}, edD = null, edPayInit = {};
 const SERVER_NEEDS = 'The live server is still on the old version. Paste the new Code.gs into Apps Script, then Deploy › Manage deployments › Edit › New version › Deploy.';
-function openEdit(rid, base) {
+const stripTag = t => String(t || '').replace(/\[No Cost EMI[^\]]*\]\s*/i, '');
+async function openEdit(rid) {   // admin only: every detail of the admission and of each of its payments
   if (!me || me.role !== 'admin') return;
-  base = base || {}; edRid = rid; edBase = base;
-  const cid = base.counsellor_id || (counsellors.find(c => c.name === base.counsellor) || {}).id || '';
-  edInit = { candidate: base.candidate, phone: base.phone || base.contact, app_no: base.app_no, done_date: base.done_date, process: base.process, campus: base.campus, course: base.course, university: base.university, source: base.source,
-    status: base.status, counsellor_id: cid, revenue: base.revenue != null ? String(base.revenue) : '', next_due_date: base.next_due_date || base.next_due, remarks: base.remarks };
+  let d; try { d = await api('payments', { record_id: rid }); } catch (e) { toast(e.message); return; }
+  edRid = rid; edD = d; const r = { ...(recById[rid] || {}), ...d.record }, pe = emiInfo({ ...r, value: d.value, revenue: d.value }), isE = !!pe;
+  edInit = { candidate: r.candidate, phone: r.phone, app_no: r.app_no, done_date: r.done_date, process: r.process, campus: r.campus, course: r.course, university: r.university, source: r.source, status: r.status,
+    counsellor_id: r.counsellor_id || (counsellors.find(c => c.name === r.counsellor) || {}).id, next_due_date: r.next_due_date || d.next_due, remarks: stripTag(r.remarks),
+    payment_plan: isE ? EMI : 'Regular', revenue: String(isE ? (pe.student ?? '') : d.value), emi_deduction: isE ? String(pe.ded ?? '') : '' };
   Object.keys(edInit).forEach(k => { edInit[k] = edInit[k] == null ? '' : String(edInit[k]); });
   const opt = (list, cur) => { const L = (list || []).slice(); if (cur && !L.includes(cur)) L.unshift(cur); return '<option value="">—</option>' + L.map(o => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join(''); };
-  $('#efields').innerHTML = EF.map(([k, l, t, ok]) => {
-    const v = edInit[k], a = `id="e_${k}" data-ef="${k}"`, unknown = v === '' && !['next_due_date', 'remarks'].includes(k) ? ' placeholder="Not loaded · leave blank to keep"' : '';
-    if (k === 'revenue' && base._emi) return `<label><span>Student course fees (₹)</span><input id="e_stu" type="number" min="0" step="1" value="${esc(base._emi.student ?? '')}"></label><label><span>No Cost EMI deduction (₹)</span><input id="e_ded" type="number" min="0" step="1" value="${esc(base._emi.ded ?? '')}"><small class="mini" id="e_net"></small></label>`;
+  const fld = ([k, l, t, ok]) => { const v = edInit[k], a = `id="e_${k}" data-ef="${k}"`;
     const inp = t === 'select' ? `<select ${a}>${opt(opts[ok], v)}</select>` : t === 'cselect' ? `<select ${a}><option value="">—</option>${counsellors.map(c => `<option value="${esc(c.id)}"${c.id === v ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`
-      : t === 'textarea' ? `<textarea ${a} rows="2" maxlength="500">${esc(v)}</textarea>` : `<input ${a} type="${t}" value="${esc(v)}"${unknown}${t === 'number' ? ' min="0" step="0.01"' : ''}>`;
-    return `<label class="${t === 'textarea' ? 'full' : ''}"><span>${l}</span>${inp}</label>`; }).join('')
-    + '<label class="full"><span class="req">Reason for the change</span><input id="e_reason" maxlength="200" placeholder="e.g. Wrong phone number entered"></label><p class="sub full" style="grid-column:1/-1;margin:0">Only the fields you change are saved. Every change is logged with your name and the reason.</p>';
-  if ($('#e_stu')) { const net = () => { $('#e_net').textContent = 'Counsellor revenue: ' + inr(Math.max((Number($('#e_stu').value) || 0) - (Number($('#e_ded').value) || 0), 0)); }; $('#e_stu').oninput = net; $('#e_ded').oninput = net; net(); }
-  $('#esub').textContent = (base.app_no || rid) + (base.candidate ? ' · ' + base.candidate : ''); $('#eerr').textContent = ''; $('#e_done_date').max = new Date().toISOString().slice(0, 10);
+      : t === 'textarea' ? `<textarea ${a} rows="2" maxlength="500">${esc(v)}</textarea>` : `<input ${a} type="${t}" value="${esc(v)}">`;
+    return `<label class="${t === 'textarea' ? 'full' : ''}"><span>${l}</span>${inp}</label>`; };
+  const ms = d.methods || opts.method || [], curMeth = [...new Set(d.payments.filter(x => x.status !== 'Reversed').map(x => x.method).filter(Boolean))];
+  edPayInit = {}; d.payments.forEach(x => { edPayInit[x.payment_id] = x.status; });
+  $('#efields').innerHTML = '<h4 class="sec">Admission details</h4>' + EF.map(fld).join('')
+    + `<h4 class="sec">Fees and payment</h4>
+    <label><span>Payment plan</span><select id="e_payment_plan" data-ef="payment_plan"><option value="Regular">Regular payment</option><option value="${EMI}">No Cost EMI</option></select></label>
+    <label><span id="e_rev_l">Total course fees (₹)</span><input id="e_revenue" data-ef="revenue" type="number" min="0" step="1" value="${esc(edInit.revenue)}"><small class="mini" id="e_net"></small></label>
+    <label id="e_ded_w"><span>No Cost EMI deduction (₹)</span><input id="e_emi_deduction" data-ef="emi_deduction" type="number" min="0" step="1" value="${esc(edInit.emi_deduction)}"></label>
+    <label><span>Payment status <small>(now: ${esc(d.pay_status)} · received ${inr(d.received)} of ${inr(d.value)})</small></span><select id="e_pay_status"><option value="">Keep as it is</option><option value="Paid">Paid: record the remaining ${inr(d.balance)} as received</option><option value="Pending">Pending: put all received payments back to pending</option></select></label>
+    <label><span>Payment method <small>(now: ${esc(curMeth.join(', ') || '—')})</small></span><select id="e_payment_method"><option value="">Keep as it is</option>${ms.map(m => `<option>${esc(m)}</option>`).join('')}</select><small class="mini">Changes the method on every payment of this admission.</small></label>
+    <h4 class="sec">Payments</h4><div class="full" style="grid-column:1/-1;overflow-x:auto">${d.payments.length ? `<table data-nf><thead><tr><th>Received on</th><th>Type</th><th class="n">Amount</th><th>Method</th><th>Reference</th><th>Status</th><th></th></tr></thead><tbody>
+      ${d.payments.map(x => `<tr><td>${esc(x.received_date)}</td><td>${x.kind === 'refund' ? 'Refund' : 'Payment'}</td><td class="n">${inr(x.amount)}</td><td>${esc(x.method) || '—'}</td><td>${esc(x.reference) || '—'}</td>
+        <td>${x.status === 'Reversed' ? '<span class="bdg mute">Reversed</span>' : `<select data-ps="${esc(x.payment_id)}">${['Received', 'Pending', 'Failed', 'Reversed'].map(o => `<option${o === x.status ? ' selected' : ''}>${o}</option>`).join('')}</select>`}</td>
+        <td>${x.status === 'Reversed' ? '' : `<button type="button" class="btn alt sm" data-pe="${esc(x.payment_id)}">Edit</button>`}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">No payments yet. Use Payment status › Paid to record the full amount, or Add payment in the Payments window.</p>'}</div>
+    <label class="full"><span class="req">Reason for the change</span><input id="e_reason" maxlength="200" placeholder="e.g. Wrong phone number entered"></label><p class="sub full" style="grid-column:1/-1;margin:0">Only what you change is saved. Every change is logged with your name and the reason.</p>`;
+  $('#e_payment_plan').value = edInit.payment_plan;
+  const planUi2 = () => { const em = $('#e_payment_plan').value === EMI; $('#e_ded_w').classList.toggle('hide', !em); $('#e_rev_l').textContent = em ? 'Student course fees (₹)' : 'Total course fees (₹)';
+    if (em && $('#e_emi_deduction').value === '') $('#e_emi_deduction').value = emiCfg.deduction;
+    $('#e_net').textContent = em ? 'Counsellor revenue: ' + inr(Math.max((Number($('#e_revenue').value) || 0) - (Number($('#e_emi_deduction').value) || 0), 0)) + ' · saved as fully paid' : ''; };
+  ['e_payment_plan', 'e_revenue', 'e_emi_deduction'].forEach(id => { $('#' + id).oninput = planUi2; $('#' + id).onchange = planUi2; }); planUi2();
+  document.querySelectorAll('#efields [data-pe]').forEach(b => b.onclick = () => openPayEdit(d.payments.find(x => x.payment_id === b.dataset.pe), d, () => openEdit(edRid)));
+  $('#esub').textContent = (r.app_no || rid) + (r.candidate ? ' · ' + r.candidate : ''); $('#eerr').textContent = ''; $('#e_done_date').max = new Date().toISOString().slice(0, 10);
   if (!$('#edlg').open) $('#edlg').showModal();
 }
 $('#ecancel').onclick = () => $('#edlg').close();
 $('#efrm').onsubmit = async e => {
-  e.preventDefault(); const er = $('#eerr'), ch = {}; er.style.color = ''; er.textContent = '';
-  document.querySelectorAll('#efields [data-ef]').forEach(el => { const k = el.dataset.ef, v = String(el.value).trim(); if (!el.readOnly && v !== edInit[k] && !(v === '' && edInit[k] === '' )) ch[k] = v; });
-  ['candidate', 'app_no', 'done_date', 'course', 'status', 'counsellor_id', 'revenue'].forEach(k => { if (k in ch && ch[k] === '') delete ch[k]; });   // required fields are never blanked
-  const em = edBase._emi && $('#e_stu') ? { stu: $('#e_stu').value.trim(), ded: $('#e_ded').value.trim() } : null, emCh = em && (Number(em.stu) !== Number(edBase._emi.student) || Number(em.ded) !== Number(edBase._emi.ded));
-  if (!Object.keys(ch).length && !emCh) { er.textContent = 'Nothing has changed.'; return; }
-  if (emCh && !(Number(em.stu) > 0 && Number(em.ded) >= 0 && Number(em.ded) < Number(em.stu))) { er.textContent = 'Student fees must be more than 0, and the deduction 0 or more and less than the student fees.'; return; }
+  e.preventDefault(); const er = $('#eerr'), ch = {}; er.textContent = '';
+  document.querySelectorAll('#efields [data-ef]').forEach(el => { const k = el.dataset.ef, v = String(el.value).trim(); if (v !== edInit[k] && !(v === '' && edInit[k] === '')) ch[k] = v; });
+  const em = $('#e_payment_plan').value === EMI;
+  if (!em) delete ch.emi_deduction;
+  if ('payment_plan' in ch || (em && ('revenue' in ch || 'emi_deduction' in ch))) {   // plan or EMI amounts: the server moves the payment to match
+    ch.payment_plan = $('#e_payment_plan').value; ch.student_fees = $('#e_revenue').value.trim(); if (em) ch.emi_deduction = $('#e_emi_deduction').value.trim(); delete ch.revenue;
+    if (em && !(Number(ch.student_fees) > 0 && Number(ch.emi_deduction) >= 0 && Number(ch.emi_deduction) < Number(ch.student_fees))) { er.textContent = 'Student fees must be more than 0, and the deduction 0 or more and less than the student fees.'; return; }
+  }
+  ['candidate', 'app_no', 'done_date', 'course', 'status', 'counsellor_id', 'revenue'].forEach(k => { if (k in ch && ch[k] === '') delete ch[k]; });
+  if ($('#e_pay_status').value) ch.pay_status = $('#e_pay_status').value; if ($('#e_payment_method').value) ch.payment_method = $('#e_payment_method').value;
+  const psCh = [...document.querySelectorAll('#efields [data-ps]')].filter(s2 => s2.value !== edPayInit[s2.dataset.ps]).map(s2 => ({ payment_id: s2.dataset.ps, status: s2.value }));
+  if (!Object.keys(ch).length && !psCh.length) { er.textContent = 'Nothing has changed.'; return; }
   const reason = $('#e_reason').value.trim(); if (!reason) { er.textContent = 'Enter a reason for the change.'; $('#e_reason').focus(); return; }
   if (ch.phone && !/^\+?\d{10,13}$/.test(ch.phone.replace(/[\s-]/g, ''))) { er.textContent = 'Contact number: enter 10 to 13 digits.'; return; }
   if (ch.done_date && ch.done_date > new Date().toISOString().slice(0, 10)) { er.textContent = 'Admission date cannot be in the future.'; return; }
   if ('revenue' in ch && !(Number(ch.revenue) > 0)) { er.textContent = 'Total course fees must be more than 0.'; return; }
-  const b = $('#esave'); b.disabled = true; b.textContent = 'Saving…'; const done = [], fail = [], rest = { ...ch };
+  if (psCh.some(x => x.status === 'Reversed') && !confirm('Reversing a payment takes it out of revenue for good (it cannot be set back). Continue?')) return;
+  const b = $('#esave'); b.disabled = true; b.textContent = 'Saving…'; const fail = []; let saved = 0;
   try {
-    if (emCh) { try { await api('update_emi', { record_id: edRid, student_fees: em.stu, emi_deduction: em.ded, reason }); done.push('No Cost EMI amounts'); } catch (x) { fail.push('No Cost EMI amounts: ' + (/Unknown action/.test(x.message) ? SERVER_NEEDS : x.message)); } }
-    if ('revenue' in rest) { try { await api('update_fees', { record_id: edRid, total_fees: rest.revenue, reason }); done.push('course fees'); } catch (x) { fail.push('Course fees: ' + x.message); } delete rest.revenue; }
-    if ('status' in rest) { try { await api('update_status', { record_id: edRid, status: rest.status }); done.push('status'); } catch (x) { fail.push('Status: ' + x.message); } delete rest.status; }
-    if (Object.keys(rest).length) {
-      if (rest.counsellor_id) rest.counsellor = (counsellors.find(c => c.id === rest.counsellor_id) || {}).name || '';
-      try { const r = await api('update_admission', { record_id: edRid, changes: rest, reason }); done.push(...Object.keys(rest).filter(k => k !== 'counsellor').map(k => (EF.find(f => f[0] === k) || [0, k])[1].toLowerCase()));
-        if (r && r.not_saved && r.not_saved.length) fail.push('The sheet has no column for: ' + r.not_saved.join(', ') + '.'); }
-      catch (x) { fail.push((Object.keys(rest).filter(k => k !== 'counsellor').map(k => (EF.find(f => f[0] === k) || [0, k])[1]).join(', ')) + ': ' + (/Unknown action/.test(x.message) ? SERVER_NEEDS : x.message)); }
-    }
+    for (const x of psCh) { try { await api('set_payment_status', { payment_id: x.payment_id, status: x.status, reason }); saved++; } catch (y) { fail.push('Payment ' + x.payment_id + ': ' + y.message); } }
+    if (Object.keys(ch).length) { try { const r = await api('update_admission', { record_id: edRid, changes: ch, reason }); saved += r.saved || 0; } catch (y) { fail.push(/Unknown action/.test(y.message) ? SERVER_NEEDS : y.message); } }
   } finally { b.disabled = false; b.textContent = 'Save changes'; }
   recCache.clear();
-  if (done.length) { toast('Saved: ' + done.join(', ')); if (view === 'records' || view === 'overview') load(); if ($('#pydlg').open) openPay(edRid, true); }
-  if (fail.length) { er.textContent = (done.length ? 'Saved ' + done.join(', ') + '. Not saved:\n' : 'Not saved:\n') + fail.join('\n'); return; }
+  if (saved) { toast('Changes saved'); if (view === 'records' || view === 'overview') load(); if ($('#pydlg').open) openPay(edRid, true); }
+  if (fail.length) { er.textContent = (saved ? 'Some changes were saved. Not saved:\n' : 'Not saved:\n') + fail.join('\n'); if (saved) openEdit(edRid); return; }
   $('#edlg').close();
 };
-let epPay = null, epD = null;
-function openPayEdit(x, d) {
-  if (!x) return; epPay = x; epD = d;
+let epPay = null, epD = null, epAfter = null;
+function openPayEdit(x, d, after) {
+  if (!x) return; epPay = x; epD = d; epAfter = after || null;
   $('#epsub').textContent = (x.kind === 'refund' ? 'Refund' : 'Payment') + ' of ' + inr(x.amount) + ' on ' + x.received_date + (x.by ? ' · recorded by ' + x.by : '');
   const ms = (d.methods || []).slice(); if (x.method && !ms.includes(x.method)) ms.unshift(x.method);
   $('#ep_method').innerHTML = '<option value="">—</option>' + ms.map(m => `<option${m === x.method ? ' selected' : ''}>${esc(m)}</option>`).join('');
@@ -879,7 +1012,7 @@ $('#epfrm').onsubmit = async e => {
   if (moneyCh) { try { await api('correct_payment', { payment_id: x.payment_id, amount: amt, received_date: dt, reason }); done.push('amount and date'); } catch (y) { fail.push('Amount/date: ' + y.message); } }
   if (Object.keys(detCh).length) { try { await api('update_payment_details', { payment_id: x.payment_id, changes: detCh, reason }); done.push(Object.keys(detCh).join(', ')); } catch (y) { fail.push('Method, reference, remarks: ' + (/Unknown action/.test(y.message) ? SERVER_NEEDS : y.message)); } }
   b.disabled = false; recCache.clear();
-  if (done.length) { toast('Payment updated: ' + done.join(', ')); openPay(payRid, true); load(); }
+  if (done.length) { toast('Payment updated: ' + done.join(', ')); if (epAfter) epAfter(); else openPay(payRid, true); load(); }
   if (fail.length) { er.textContent = fail.join('\n'); return; }
   $('#epdlg').close();
 };
@@ -909,7 +1042,7 @@ async function openPay(id, keepInput) {
     $('#py_method').innerHTML = '<option value="">Select</option>' + d.methods.map(m => `<option>${esc(m)}</option>`).join('');
     $('#pyform').classList.toggle('hide', !d.canAdd); $('#py_fee').classList.toggle('hide', !d.canEditFees || !!pe); $('#py_emi').classList.toggle('hide', !pe || me.role !== 'admin');
     $('#py_emi').onclick = () => changeEmiDed(d, pe);
-    $('#py_edit').classList.toggle('hide', me.role !== 'admin'); $('#py_edit').onclick = () => openEdit(payRid, { ...(recById[payRid] || {}), ...d.record, revenue: d.value, next_due: d.next_due, _emi: pe, _received: d.received });
+    $('#py_edit').classList.toggle('hide', me.role !== 'admin'); $('#py_edit').onclick = () => openEdit(payRid);
     $('#py_full').onclick = () => { $('#py_amount').value = d.balance; $('#py_amount').focus(); };
     $('#py_fee').onclick = () => { const nv = prompt('New total course fees (₹). Already received: ' + inr(d.received), d.value); if (nv === null) return; const reason = prompt('Reason for changing the fees (required)'); if (!reason) return;
       (async () => { try { await api('update_fees', { record_id: payRid, total_fees: nv, reason }); toast('Course fees updated'); openPay(payRid, true); load(); } catch (e) { toast(e.message); } })(); }; $('#py_kw').classList.toggle('hide', !d.canReverse); $('#py_sw').classList.toggle('hide', !d.canReverse);
@@ -943,25 +1076,26 @@ let tdata = null;
 function targetsView() {
   document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'targets'));
   const yr = new Date().getFullYear();
-  $('#main').innerHTML = `<div class="top"><h1>Target management</h1><div><button class="btn alt" id="tdiag">Check target data</button> <button class="btn alt" id="tcopy">Copy previous period</button> <button class="btn" id="tsave">Save targets</button></div></div>
-    <div class="bar"><select id="t_type"><option value="monthly">Monthly</option><option value="weekly">Weekly (Mon–Sun)</option><option value="yearly">Yearly</option></select>
-    <select id="t_year">${[yr + 1, yr, yr - 1, yr - 2].map(y => `<option>${y}</option>`).join('')}</select>
-    <select id="t_month">${MN.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select>
-    <span id="t_wk" class="bar" style="margin:0"><button class="btn alt" id="t_pw" aria-label="Previous week">‹</button><input type="date" id="t_week"><button class="btn alt" id="t_nw" aria-label="Next week">›</button></span>
-    <select id="t_role"><option value="">All roles</option><option value="counsellor">Counsellors</option><option value="tl">Team Leaders</option><option value="manager">Managers</option></select></div>
+  $('#main').innerHTML = `<div class="top"><div><h1>Target management</h1><p class="sub">Type a target in the box. Leave it blank for no target, and clear a box to remove a target. Only the rows you change are saved.</p></div>
+    <div class="bar" style="margin:0"><button class="btn alt" id="tcopy">Copy last period</button><button class="btn" id="tsave">Save</button></div></div>
+    <div class="bar"><select id="t_type" aria-label="Period type"><option value="monthly">Monthly</option><option value="weekly">Weekly (Mon–Sun)</option><option value="yearly">Yearly</option></select>
+    <select id="t_year" aria-label="Year">${[yr + 1, yr, yr - 1, yr - 2].map(y => `<option>${y}</option>`).join('')}</select>
+    <select id="t_month" aria-label="Month">${MN.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select>
+    <span id="t_wk" class="bar" style="margin:0"><button class="btn alt" id="t_pw" aria-label="Previous week">‹</button><input type="date" id="t_week" aria-label="Week"><button class="btn alt" id="t_nw" aria-label="Next week">›</button></span>
+    <select id="t_role" aria-label="Role"><option value="">All roles</option><option value="counsellor">Counsellors</option><option value="tl">Team Leaders</option><option value="manager">Managers</option></select>
+    <input id="t_q" type="search" placeholder="Search name" aria-label="Search name"></div>
     <p id="tmsg" class="err" role="alert"></p><div id="body"></div>`;
   $('#t_type').value = tg.type; $('#t_year').value = tg.year; $('#t_month').value = tg.month; $('#t_week').value = tg.week; $('#t_role').value = tg.role;
   const sync = () => { $('#t_wk').classList.toggle('hide', tg.type !== 'weekly'); $('#t_year').classList.toggle('hide', tg.type === 'weekly'); $('#t_month').classList.toggle('hide', tg.type !== 'monthly'); };
-  const shift = n => { const d = new Date(tg.week + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); tg.week = d.toISOString().slice(0, 10); $('#t_week').value = tg.week; loadT(); };
-  $('#t_type').onchange = e => { tg.type = e.target.value; sync(); loadT(); };
-  $('#t_year').onchange = e => { tg.year = +e.target.value; loadT(); }; $('#t_month').onchange = e => { tg.month = +e.target.value; loadT(); };
-  $('#t_week').onchange = e => { if (e.target.value) { tg.week = mondayOf(e.target.value); e.target.value = tg.week; loadT(); } };
+  const leave = () => !tDirty() || confirm('You have changes that are not saved. Leave them?');
+  const shift = n => { if (!leave()) return; const d = new Date(tg.week + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); tg.week = d.toISOString().slice(0, 10); $('#t_week').value = tg.week; loadT(); };
+  $('#t_type').onchange = e => { if (!leave()) { e.target.value = tg.type; return; } tg.type = e.target.value; sync(); loadT(); };
+  $('#t_year').onchange = e => { if (!leave()) { e.target.value = tg.year; return; } tg.year = +e.target.value; loadT(); };
+  $('#t_month').onchange = e => { if (!leave()) { e.target.value = tg.month; return; } tg.month = +e.target.value; loadT(); };
+  $('#t_week').onchange = e => { if (e.target.value && leave()) { tg.week = mondayOf(e.target.value); e.target.value = tg.week; loadT(); } };
   $('#t_pw').onclick = () => shift(-7); $('#t_nw').onclick = () => shift(7);
-  $('#t_role').onchange = e => { tg.role = e.target.value; renderT(); };
+  $('#t_role').onchange = e => { tg.role = e.target.value; tFilter(); }; $('#t_q').oninput = tFilter;
   $('#tsave').onclick = () => saveT('new'); $('#tcopy').onclick = copyT;
-  $('#tdiag').onclick = async () => { try { const d = await api('target_diag'); $('#tmsg').style.color = 'var(--mute)';
-    $('#tmsg').textContent = `Target rows: ${d.rows} (${Object.keys(d.byTypeStatus).map(k => k + ' ' + d.byTypeStatus[k]).join(', ') || 'none'}). Rows for unknown employees: ${d.rowsForUnknownEmployees}. Rows without a revenue target: ${d.rowsWithoutRevenueTarget}. Unreadable periods: ${d.unreadablePeriods}. Old Targets-tab rows: ${d.legacyTargetsTabRows}.`; }
-    catch (e) { $('#tmsg').style.color = ''; $('#tmsg').textContent = e.message; } };
   sync(); loadT();
 }
 async function loadT() {
@@ -969,41 +1103,63 @@ async function loadT() {
   try { tdata = await api('targets', { period_type: tg.type, year: tg.year, month: tg.month, week_start: tg.week }); renderT(); }
   catch (e) { $('#body').innerHTML = `<div class="panel err">${esc(e.message)}</div>`; }
 }
+const tVal = v => v == null || v === '' ? '' : String(Number(v));
+function tDirty() { return !!document.querySelector('#body tr[data-u].chg'); }
+function tMark(tr) {   // highlight rows that differ from what is saved
+  const e = tdata.employees.find(x => x.user_id === tr.dataset.u), rv = tr.querySelector('[data-f=revenue_target]').value.trim(), av = tr.querySelector('[data-f=admission_target]').value.trim();
+  const ch = tVal(rv) !== tVal(e.revenue_target) || tVal(av) !== tVal(e.admission_target); tr.classList.toggle('chg', ch);
+  tr.querySelectorAll('input').forEach(x => x.classList.toggle('on', ch));
+  const n = document.querySelectorAll('#body tr[data-u].chg').length; $('#tpend').textContent = n ? n + ' change' + (n > 1 ? 's' : '') + ' not saved yet' : ''; $('#tsave').textContent = n ? 'Save ' + n + ' change' + (n > 1 ? 's' : '') : 'Save';
+}
+function tFilter() {
+  const q = ($('#t_q').value || '').trim().toLowerCase();
+  document.querySelectorAll('#body tr[data-u]').forEach(tr => { const e = tdata.employees.find(x => x.user_id === tr.dataset.u); tr.classList.toggle('hide', !!(tg.role && e.role !== tg.role) || !!(q && !e.name.toLowerCase().includes(q))); });
+}
 function renderT() {
   if (!tdata) return;
-  const up = tdata.period.upcoming, rows = tdata.employees.filter(e => !tg.role || e.role === tg.role);
+  const up = tdata.period.upcoming, rows = tdata.employees;
   const pc = (a, t) => up || !t ? '—' : (a / t * 100).toFixed(1) + '%';
-  const status = e => !e.has ? 'Target Not Assigned' : up ? 'Upcoming' : (e.revenue_target && e.revenue >= e.revenue_target) ? 'Target Achieved' : 'In progress';
+  const status = e => !e.has ? '<span class="bdg mute">No target</span>' : up ? '<span class="bdg info">Upcoming</span>' : (e.revenue_target && e.revenue >= e.revenue_target) ? '<span class="bdg ok">Achieved</span>' : '<span class="bdg warn">In progress</span>';
   const wt = rows.filter(e => e.revenue_target > 0), Tt = wt.reduce((t, e) => t + Number(e.revenue_target), 0), Ta = wt.reduce((t, e) => t + (Number(e.revenue) || 0), 0), hit = wt.filter(e => e.revenue >= e.revenue_target).length, tp = Tt ? Ta / Tt * 100 : null;
-  $('#body').innerHTML = `<div class="kpis">${KC('Employees', rows.length, tg.role ? ROLE[tg.role] + 's' : 'All roles', 'blue', 'team')}${KC('With a revenue target', wt.length, rows.length - wt.length ? (rows.length - wt.length) + ' not assigned' : 'All assigned', wt.length < rows.length ? 'warn' : 'ok', 'target', rows.length ? wt.length / rows.length * 100 : null)}
-    ${KC('Total revenue target', Tt ? inr(Tt) : '—', esc(tdata.period.label), 'pri', 'target')}${KC('Received so far', up ? '—' : inr(Ta), up ? 'Upcoming period' : tp == null ? '' : tp.toFixed(1) + '% of target', 'ok', 'wallet', up ? null : tp)}${KC('Targets achieved', up ? '—' : hit + ' / ' + wt.length, 'Employees at or above target', 'ok', 'check')}</div>
-    <div class="panel"><h3>${tg.type === 'weekly' ? 'Week ' : ''}${esc(tdata.period.label)}</h3>
-    ${rows.length ? `<table><tr><th>Employee</th><th>Role</th><th>Manager</th><th>Team leader</th><th class="n">Revenue target (₹)</th><th class="n">Received</th><th class="n">Rev %</th><th class="n">Admission target (optional)</th><th class="n">Admissions</th><th class="n">Adm %</th><th>Status</th></tr>
-    ${rows.map(e => `<tr data-u="${esc(e.user_id)}"><td>${esc(e.name)}</td><td>${ROLE[e.role]}</td><td>${esc(e.manager_name) || '—'}</td><td>${esc(e.tl_name) || '—'}</td>
-    <td class="n"><input data-f="revenue_target" type="number" min="0" step="1" style="width:130px" value="${e.revenue_target ?? ''}"></td><td class="n">${up ? '—' : inr(e.revenue)}</td><td class="n">${pc(e.revenue, e.revenue_target)}</td>
-    <td class="n"><input data-f="admission_target" type="number" min="0" step="1" style="width:90px" value="${e.admission_target ?? ''}"></td><td class="n">${up ? '—' : e.admissions}</td><td class="n">${pc(e.admissions, e.admission_target)}</td><td>${status(e)}</td></tr>`).join('')}</table>`
-    : '<div class="empty">No active employees for this role. Add them in User management.</div>'}</div>`;
+  $('#body').innerHTML = `<div class="kpis">${KC('With a revenue target', wt.length + ' / ' + rows.length, rows.length - wt.length ? (rows.length - wt.length) + ' have no target (that is fine)' : 'Everyone has a target', 'blue', 'target', rows.length ? wt.length / rows.length * 100 : null)}
+    ${KC('Total revenue target', Tt ? inr(Tt) : '—', esc(tdata.period.label), 'pri', 'target')}${KC('Received so far', up ? '—' : inr(Ta), up ? 'Upcoming period' : tp == null ? 'From employees with a target' : tp.toFixed(1) + '% of target', 'ok', 'wallet', up ? null : tp)}${KC('Targets achieved', up ? '—' : hit + ' / ' + wt.length, 'At or above target', 'ok', 'check')}</div>
+    <div class="panel"><div class="top" style="margin-bottom:10px"><h3 style="margin:0">${tg.type === 'weekly' ? 'Week ' : ''}${esc(tdata.period.label)}</h3>
+      <div class="bar" style="margin:0"><label class="fl" style="flex-direction:row;align-items:center;gap:6px">Same revenue target for everyone shown <input id="t_all" type="number" min="0" step="1" placeholder="₹" style="width:130px"></label><button class="btn alt sm" id="t_apply">Apply</button><button class="btn alt sm" id="t_clear">Clear all shown</button></div></div>
+    ${rows.length ? `<table data-nf><thead><tr><th>Employee</th><th>Role</th><th>Manager</th><th>Team leader</th><th class="n">Revenue target (₹)</th><th class="n">Received</th><th class="n">Rev %</th><th class="n">Admission target</th><th class="n">Admissions</th><th class="n">Adm %</th><th>Status</th><th></th></tr></thead><tbody>
+    ${rows.map(e => `<tr data-u="${esc(e.user_id)}"><td><b>${esc(e.name)}</b></td><td>${ROLE[e.role]}</td><td>${esc(e.manager_name) || '—'}</td><td>${esc(e.tl_name) || '—'}</td>
+    <td class="n"><input data-f="revenue_target" type="number" min="0" step="1" style="width:130px" placeholder="No target" value="${e.revenue_target ?? ''}"></td><td class="n">${up ? '—' : inr(e.revenue)}</td><td class="n">${pc(e.revenue, e.revenue_target)}</td>
+    <td class="n"><input data-f="admission_target" type="number" min="0" step="1" style="width:90px" placeholder="—" value="${e.admission_target ?? ''}"></td><td class="n">${up ? '—' : e.admissions}</td><td class="n">${pc(e.admissions, e.admission_target)}</td><td>${status(e)}</td>
+    <td><button type="button" class="btn alt sm" data-tc title="Remove this person's targets">Clear</button></td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty">No active employees. Add them in User management.</div>'}
+    <div class="bar" style="margin:12px 0 0"><span id="tpend" class="sub" style="margin:0;color:var(--warn)"></span><span style="flex:1"></span><a href="#" id="tdiag" class="sub" style="margin:0">Check target data</a></div></div>`;
+  const tb = $('#body tbody'); if (tb) { tb.addEventListener('input', e => { const tr = e.target.closest('tr[data-u]'); if (tr) tMark(tr); });
+    tb.addEventListener('click', e => { if (e.target.dataset.tc === undefined) return; const tr = e.target.closest('tr'); tr.querySelectorAll('input').forEach(x => { x.value = ''; }); tMark(tr); }); }
+  const shown = () => [...document.querySelectorAll('#body tr[data-u]')].filter(tr => !tr.classList.contains('hide'));
+  $('#t_apply').onclick = () => { const v = $('#t_all').value.trim(); if (v === '' || !(Number(v) >= 0)) { toast('Type the amount first.'); return; } shown().forEach(tr => { tr.querySelector('[data-f=revenue_target]').value = v; tMark(tr); }); };
+  $('#t_clear').onclick = () => { shown().forEach(tr => { tr.querySelectorAll('input').forEach(x => { x.value = ''; }); tMark(tr); }); };
+  $('#tdiag').onclick = async ev => { ev.preventDefault(); try { const d = await api('target_diag'); $('#tmsg').style.color = 'var(--mute)';
+    $('#tmsg').textContent = `Target rows: ${d.rows} (${Object.keys(d.byTypeStatus).map(k => k + ' ' + d.byTypeStatus[k]).join(', ') || 'none'}). Rows for unknown employees: ${d.rowsForUnknownEmployees}. Rows without a revenue target: ${d.rowsWithoutRevenueTarget}. Unreadable periods: ${d.unreadablePeriods}. Old Targets-tab rows: ${d.legacyTargetsTabRows}.`; }
+    catch (e) { $('#tmsg').style.color = ''; $('#tmsg').textContent = e.message; } };
+  tFilter(); $('#tsave').textContent = 'Save';
 }
 function copyT() {
   let n = 0;
-  document.querySelectorAll('tr[data-u]').forEach(tr => {
+  document.querySelectorAll('#body tr[data-u]').forEach(tr => {
     const e = tdata.employees.find(x => x.user_id === tr.dataset.u);
-    if (e && e.prev) { tr.querySelector('[data-f=revenue_target]').value = e.prev.revenue_target ?? ''; tr.querySelector('[data-f=admission_target]').value = e.prev.admission_target ?? ''; n++; }
+    if (e && e.prev) { tr.querySelector('[data-f=revenue_target]').value = e.prev.revenue_target ?? ''; tr.querySelector('[data-f=admission_target]').value = e.prev.admission_target ?? ''; tMark(tr); n++; }
   });
-  toast(n ? 'Copied ' + n + ' targets from the previous period. Review, then click Save targets.' : 'No targets found in the previous period.');
+  toast(n ? 'Copied ' + n + ' targets from the last period. Check them, then click Save.' : 'No targets in the last period to copy.');
 }
 async function saveT(mode, reason) {
-  const rows = [...document.querySelectorAll('tr[data-u]')].map(tr => ({ user_id: tr.dataset.u, revenue_target: tr.querySelector('[data-f=revenue_target]').value, admission_target: tr.querySelector('[data-f=admission_target]').value }));
+  const rows = [...document.querySelectorAll('#body tr[data-u].chg')].map(tr => { const e = tdata.employees.find(x => x.user_id === tr.dataset.u), rv = tr.querySelector('[data-f=revenue_target]').value.trim(), av = tr.querySelector('[data-f=admission_target]').value.trim();
+    return { user_id: tr.dataset.u, revenue_target: rv, admission_target: av, remove: rv === '' && av === '' && !!e.has }; });
+  if (!rows.length) { toast('Nothing to save. Change a box first; blank means no target.'); return; }
   const b = $('#tsave'); b.disabled = true; $('#tmsg').textContent = '';
   try {
     const r = await api('save_targets', { period_type: tg.type, year: tg.year, month: tg.month, week_start: tg.week, rows, mode, reason });
     if (r.errors) { $('#tmsg').textContent = 'Nothing was saved. Fix: ' + r.errors.map(x => x.name + ' – ' + x.error).join('; '); return; }
-    if (r.conflicts) {
-      if (!confirm(r.conflicts.join(', ') + ' already ha' + (r.conflicts.length > 1 ? 've' : 's') + ' a different target for this period. Revise? The old values stay in the change history.')) return;
-      const why = prompt('Reason for this revision (required):'); if (!why) return;
-      b.disabled = false; return saveT('revise', why);
-    }
-    toast(r.saved + ' target(s) saved'); loadT();
+    if (r.conflicts) { const why = prompt('You changed the existing target' + (r.conflicts.length > 1 ? 's' : '') + ' of ' + r.conflicts.join(', ') + '. The old values stay in the history.\n\nReason for the change (required):'); if (!why) return; b.disabled = false; return saveT('revise', why); }
+    toast([r.saved ? r.saved + ' target' + (r.saved > 1 ? 's' : '') + ' saved' : '', r.removed ? r.removed + ' removed' : ''].filter(Boolean).join(', ') || 'Saved'); loadT();
   } catch (e) { $('#tmsg').textContent = e.message; }
   finally { b.disabled = false; }
 }
